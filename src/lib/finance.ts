@@ -113,14 +113,21 @@ export function proximaOcorrencia(f: Fixo, mes: string, limite = 36): string | n
  * - meses com fixos lançados à moda antiga (sem fixo_id, ex.: histórico importado) → usa só os lançados;
  * - contas com ajuste "só neste mês" (lançamento tipo fixo com fixo_id) → o ajuste substitui o modelo.
  */
+/**
+ * Versões da conta fixa de um lançamento: pelo fixo_id ou, nos antigos, pelo nome. O nome pode ser o
+ * de uma versão antiga ("Energia Solar (Equatorial)" → "Energia"), então segue a série inteira.
+ */
+function versoesDoFixo(model: Model, l: Lancamento) {
+  if (l.fixo_id) return model.fixos.filter((f) => f.serie === l.fixo_id)
+  const nome = l.descricao.trim().toLowerCase()
+  const series = new Set(model.fixos.filter((f) => f.descricao.trim().toLowerCase() === nome).map((f) => f.serie))
+  return model.fixos.filter((f) => series.has(f.serie))
+}
+
 export function itensDoMes(model: Model, mes: string): { itens: Lancamento[]; fixosProjetados: boolean } {
   // conta fixa lançada sem data usa o dia da cobrança do modelo (pelo fixo_id ou, nos antigos, pelo nome)
   const diaCobranca = (l: Lancamento) => {
-    const nome = l.descricao.trim().toLowerCase()
-    const doMesmo = l.fixo_id
-      ? model.fixos.filter((f) => f.serie === l.fixo_id)
-      : model.fixos.filter((f) => f.descricao.trim().toLowerCase() === nome)
-    const comDia = doMesmo.filter((f) => f.dia_vencimento)
+    const comDia = versoesDoFixo(model, l).filter((f) => f.dia_vencimento)
     return (comDia.find((f) => vigente(f, mes)) ?? comDia[comDia.length - 1])?.dia_vencimento ?? null
   }
   const doMes = model.lancamentos
@@ -268,7 +275,9 @@ export function contasDoMes(model: Model, mes: string): Conta[] {
       porCartao.set(k, [...(porCartao.get(k) ?? []), l])
     } else {
       const ref = l.projetado ? `fixo:${l.fixo!.serie}` : `lanc:${l.id}`
-      const modelo = l.fixo ?? (l.fixo_id ? model.fixos.find((f) => f.serie === l.fixo_id) : undefined)
+      // a versão da conta que vale no mês (com dia de cobrança), não a primeira da série
+      const versoes = l.fixo ? [l.fixo] : l.tipo === 'fixo' ? versoesDoFixo(model, l).filter((f) => f.dia_vencimento) : []
+      const modelo = versoes.find((f) => vigente(f, mes)) ?? versoes[versoes.length - 1]
       contas.push({
         ref,
         titulo: l.descricao,
