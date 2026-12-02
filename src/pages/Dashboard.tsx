@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, FilterX } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, FilterX, Store, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Dropdown } from '../components/Dropdown'
@@ -10,7 +10,8 @@ import type { Lancamento, Model, Tipo } from '../lib/model'
 import { ordemAlfabetica } from '../lib/cores'
 
 type Periodo = 'mes' | '12m' | 'ano'
-type Filtros = { categoria: string; forma: string; tipo: '' | Tipo }
+type Filtros = { categoria: string; forma: string; tipo: '' | Tipo; estabelecimento: string }
+const SEM_FILTRO: Filtros = { categoria: '', forma: '', tipo: '', estabelecimento: '' }
 
 const soma = (xs: { valor: number }[]) => xs.reduce((a, x) => a + x.valor, 0)
 const TIPOS: { value: '' | Tipo; label: string }[] = [
@@ -52,10 +53,14 @@ interface DadosMes {
 
 export function Dashboard({ model, mes: ref, setMes: setRef }: { model: Model; mes: string; setMes: (m: string) => void }) {
   const [periodo, setPeriodo] = useState<Periodo>('12m')
-  const [f, setF] = useState<Filtros>({ categoria: '', forma: '', tipo: '' })
-  const filtrando = !!(f.categoria || f.forma || f.tipo)
+  const [f, setF] = useState<Filtros>(SEM_FILTRO)
+  const filtrando = !!(f.categoria || f.forma || f.tipo || f.estabelecimento)
   const hojeMes = mesAtual()
-  const passa = (l: Lancamento) => (!f.categoria || l.categoria === f.categoria) && (!f.forma || l.forma_pagamento === f.forma) && (!f.tipo || l.tipo === f.tipo)
+  const passa = (l: Lancamento) =>
+    (!f.categoria || l.categoria === f.categoria) &&
+    (!f.forma || l.forma_pagamento === f.forma) &&
+    (!f.tipo || l.tipo === f.tipo) &&
+    (!f.estabelecimento || l.estabelecimento.toLowerCase() === f.estabelecimento.toLowerCase())
 
   const meses = mesesDo(periodo, ref)
   // no período de um mês, os gráficos de evolução mostram os 6 meses até ele, para dar contexto
@@ -114,6 +119,8 @@ export function Dashboard({ model, mes: ref, setMes: setRef }: { model: Model; m
     .filter(([, v]) => v > 0)
     .map(([nome, valor]) => ({ nome, valor, antes: catAntes.get(nome) ?? 0, cor: corCategoria(model, nome) }))
     .sort((a, b) => b.valor - a.valor)
+  const estabelecimentos = porEstabelecimento(itensPeriodo, itensAntes)
+  const semEstabelecimento = soma(itensPeriodo.filter((l) => !l.estabelecimento && l.tipo !== 'fixo'))
   // parcelas da mesma compra e meses do mesmo fixo viram um item só
   const grupos = new Map<string, Maior>()
   for (const l of itensPeriodo) {
@@ -186,10 +193,20 @@ export function Dashboard({ model, mes: ref, setMes: setRef }: { model: Model; m
             <div className="min-w-36 flex-1 sm:w-40 sm:flex-none">
               <Dropdown value={f.tipo} onChange={(v) => setF({ ...f, tipo: v as Filtros['tipo'] })} semBusca opcoes={TIPOS} />
             </div>
+            {f.estabelecimento && (
+              <button
+                type="button"
+                onClick={() => setF({ ...f, estabelecimento: '' })}
+                title="Tirar o filtro de estabelecimento"
+                className="flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1.5 text-xs font-semibold text-primary"
+              >
+                <Store size={13} /> {f.estabelecimento} <X size={13} />
+              </button>
+            )}
             {filtrando && (
               <button
                 type="button"
-                onClick={() => setF({ categoria: '', forma: '', tipo: '' })}
+                onClick={() => setF(SEM_FILTRO)}
                 className="flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary-soft"
               >
                 <FilterX size={14} /> Limpar
@@ -251,6 +268,14 @@ export function Dashboard({ model, mes: ref, setMes: setRef }: { model: Model; m
           temAnterior={itensAntes.length > 0}
           selecionada={f.categoria}
           onSelecionar={(c) => setF({ ...f, categoria: f.categoria === c ? '' : c })}
+        />
+        <Estabelecimentos
+          itens={estabelecimentos}
+          total={saidas}
+          semEstabelecimento={semEstabelecimento}
+          temAnterior={itensAntes.length > 0}
+          selecionado={f.estabelecimento}
+          onSelecionar={(e) => setF({ ...f, estabelecimento: f.estabelecimento.toLowerCase() === e.toLowerCase() ? '' : e })}
         />
         {meses.length > 1 && <MapaCategorias model={model} dados={atual} hojeMes={hojeMes} />}
         {periodo === 'mes' && (
@@ -472,6 +497,127 @@ function Categorias({
         </ul>
       )}
       <p className="mt-2 text-[11px] text-muted">Clique numa categoria para filtrar o painel. ▲▼ comparam com o período anterior.</p>
+    </Card>
+  )
+}
+
+interface EstabResumo {
+  nome: string
+  valor: number
+  antes: number
+  /** compras distintas (as parcelas da mesma compra contam uma vez) */
+  compras: number
+}
+
+/** Soma por estabelecimento (sem diferenciar maiúsculas), do maior para o menor. */
+function porEstabelecimento(itens: Lancamento[], antes: Lancamento[]): EstabResumo[] {
+  const mp = new Map<string, EstabResumo & { chaves: Set<string> }>()
+  for (const l of itens) {
+    if (!l.estabelecimento) continue
+    const k = l.estabelecimento.toLowerCase()
+    const e = mp.get(k) ?? { nome: l.estabelecimento, valor: 0, antes: 0, compras: 0, chaves: new Set<string>() }
+    e.valor += l.valor
+    e.chaves.add(l.tipo === 'parcela' ? `p:${chaveParcela(l)}` : `${l.id}:${l.mes_ref}`)
+    mp.set(k, e)
+  }
+  for (const l of antes) {
+    const e = l.estabelecimento && mp.get(l.estabelecimento.toLowerCase())
+    if (e) e.antes += l.valor
+  }
+  return [...mp.values()]
+    .map(({ chaves, ...e }) => ({ ...e, compras: chaves.size }))
+    .filter((e) => e.valor > 0)
+    .sort((a, b) => b.valor - a.valor)
+}
+
+const ESTAB_VISIVEIS = 9
+
+function Estabelecimentos({
+  itens,
+  total,
+  semEstabelecimento,
+  temAnterior,
+  selecionado,
+  onSelecionar,
+}: {
+  itens: EstabResumo[]
+  total: number
+  semEstabelecimento: number
+  temAnterior: boolean
+  selecionado: string
+  onSelecionar: (e: string) => void
+}) {
+  const [todos, setTodos] = useState(false)
+  const max = Math.max(...itens.map((e) => e.valor), 1)
+  const totalEstab = itens.reduce((a, e) => a + e.valor, 0)
+  const lista = todos ? itens : itens.slice(0, ESTAB_VISIVEIS)
+  return (
+    <Card className="flex flex-col lg:col-span-3">
+      <CardTitle
+        icon={<Store size={18} />}
+        extra={
+          itens.length > 0 && (
+            <span className="text-xs text-muted tabular-nums">
+              {itens.length} {itens.length === 1 ? 'estabelecimento' : 'estabelecimentos'} · R$ {fmt(totalEstab)}
+            </span>
+          )
+        }
+      >
+        Por estabelecimento
+      </CardTitle>
+      {itens.length === 0 ? (
+        <Empty>Nenhum gasto com estabelecimento neste período. Preencha o campo “Estabelecimento” ao lançar um gasto.</Empty>
+      ) : (
+        <ul className="-mx-1 grid grid-cols-1 gap-x-4 gap-y-1 px-1 sm:grid-cols-2 lg:grid-cols-3">
+          {lista.map((e) => {
+            const sel = selecionado.toLowerCase() === e.nome.toLowerCase()
+            const dif = temAnterior && e.antes > 0 ? (e.valor - e.antes) / e.antes : null
+            return (
+              <li key={e.nome}>
+                <button
+                  type="button"
+                  onClick={() => onSelecionar(e.nome)}
+                  aria-pressed={sel}
+                  title={sel ? 'Tirar o filtro' : `Filtrar o painel por ${e.nome}`}
+                  className={cx('w-full rounded-xl px-2 py-1.5 text-left transition-colors', sel ? 'bg-primary-soft' : 'hover:bg-soft')}
+                >
+                  <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
+                    <span className="truncate font-medium">{e.nome}</span>
+                    <span className="font-semibold whitespace-nowrap tabular-nums">R$ {fmt(e.valor)}</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-soft">
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${(e.valor / max) * 100}%` }} />
+                  </div>
+                  <div className="mt-0.5 flex justify-between gap-2 text-[11px] text-muted tabular-nums">
+                    <span className="truncate">
+                      {e.compras} {e.compras === 1 ? 'compra' : 'compras'}
+                      {e.compras > 1 && ` · média R$ ${fmt(e.valor / e.compras)}`}
+                      {total > 0 && ` · ${Math.max(1, Math.round((e.valor / total) * 100))}%`}
+                    </span>
+                    {dif !== null && Math.abs(dif) >= 0.01 && (
+                      <span className={cx('shrink-0 font-semibold', dif > 0 ? 'text-bad' : 'text-good')}>
+                        {dif > 0 ? '▲' : '▼'} {Math.abs(Math.round(dif * 100))}%
+                      </span>
+                    )}
+                    {temAnterior && e.antes === 0 && <span className="shrink-0 text-faint">novo</span>}
+                  </div>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+        <span>
+          Clique num estabelecimento para filtrar o painel. % = parte das saídas; ▲▼ comparam com o período anterior.
+          {semEstabelecimento > 0 && ` Gastos e parcelas sem estabelecimento: R$ ${fmt(semEstabelecimento)}.`}
+        </span>
+        {itens.length > ESTAB_VISIVEIS && (
+          <button type="button" onClick={() => setTodos(!todos)} className="font-semibold text-primary hover:underline">
+            {todos ? 'Ver menos' : `Ver todos (${itens.length})`}
+          </button>
+        )}
+      </div>
     </Card>
   )
 }
