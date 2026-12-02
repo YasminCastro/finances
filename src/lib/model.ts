@@ -224,7 +224,10 @@ export interface Receber {
   /** parte dos seus gastos que esse reembolso abate: fixo, gasto ou parcela ('' = avulso) */
   tipo: '' | 'fixo' | 'gasto' | 'parcela'
   recebido_em: string
-  /** AAAA-MM-DD (ex.: dia em que a pessoa pagou algo para você, no abatimento) */
+  /**
+   * AAAA-MM-DD: no abatimento, o dia em que a pessoa pagou algo para você; na cobrança de um
+   * lançamento, quando receber (vazio na planilha = vencimento da fatura ou data de pagamento dele).
+   */
   data: string
   /** sem linha na planilha (ex.: vez de alguém no rodízio ainda não confirmada) */
   projetado?: boolean
@@ -331,6 +334,20 @@ export const LIMITES: Record<TipoLimite, { chave: string; padrao: number; label:
   investimento: { chave: 'meta_investimento_pct', padrao: 10, label: 'Investimento (meta)' },
 }
 
+/**
+ * Quando o lançamento é pago: no cartão, o vencimento da fatura do mês de referência;
+ * fora dele, a data de pagamento informada. '' quando não dá para saber.
+ */
+export function quandoPagar(l: Lancamento, formas: Forma[]): string {
+  const f = formas.find((x) => x.nome.toLowerCase() === l.forma_pagamento.toLowerCase())
+  if (!f?.cartao) return l.vencimento ?? ''
+  if (!f.dia_vencimento || !/^\d{4}-\d{2}$/.test(l.mes_ref)) return ''
+  const mes = f.mes_seguinte ? mesSeguinte(l.mes_ref) : l.mes_ref
+  const [y, m] = mes.split('-').map(Number)
+  const dia = Math.min(f.dia_vencimento, new Date(y, m, 0).getDate())
+  return `${mes}-${String(dia).padStart(2, '0')}`
+}
+
 function ajuste(db: DB, chave: string): string {
   return str(db.tables.ajustes?.find((r) => str(r.chave) === chave)?.valor)
 }
@@ -358,6 +375,19 @@ export function buildModel(db: DB): Model {
     }
   })
   const meses = lancamentos.map((l) => l.mes_ref).filter((m) => /^\d{4}-\d{2}$/.test(m))
+  const formas: Forma[] = t.formas_pagamento
+    .filter((r) => str(r.nome))
+    .map((r) => ({
+      nome: str(r.nome),
+      cartao: str(r.tipo).toLowerCase().startsWith('cart'),
+      dia_vencimento: str(r.dia_vencimento) ? num(r.dia_vencimento) : null,
+      dias_fechamento: str(r.dias_fechamento) ? num(r.dias_fechamento) : null,
+      limite: num(r.limite) || null,
+      mes_seguinte: isYes(r.fatura_vence_mes_seguinte),
+      cor: str(r.cor),
+    }))
+    .sort((a, b) => ordemAlfabetica(a.nome, b.nome))
+  const lancPorId = new Map(lancamentos.map((l) => [l.id, l]))
   return {
     db,
     lancamentos: datarParcelas([...lancamentos, ...parcelasEstimadas(lancamentos)]),
@@ -387,19 +417,24 @@ export function buildModel(db: DB): Model {
       descricao: str(r.descricao),
       row: r,
     })),
-    receber: t.a_receber.map((r) => ({
-      id: str(r.id),
-      pessoa: str(r.pessoa),
-      descricao: str(r.descricao),
-      mes_ref: normMes(r.mes_ref),
-      valor: num(r.valor),
-      recebido: isYes(r.recebido),
-      origem: str(r.origem),
-      tipo: (['fixo', 'gasto', 'parcela'].includes(str(r.tipo)) ? str(r.tipo) : '') as Receber['tipo'],
-      recebido_em: normData(r.recebido_em),
-      data: normData(r.data),
-      row: r,
-    })),
+    receber: t.a_receber.map((r) => {
+      const data = normData(r.data)
+      const origem = lancPorId.get(str(r.origem))
+      return {
+        id: str(r.id),
+        pessoa: str(r.pessoa),
+        descricao: str(r.descricao),
+        mes_ref: normMes(r.mes_ref),
+        valor: num(r.valor),
+        recebido: isYes(r.recebido),
+        origem: str(r.origem),
+        tipo: (['fixo', 'gasto', 'parcela'].includes(str(r.tipo)) ? str(r.tipo) : '') as Receber['tipo'],
+        recebido_em: normData(r.recebido_em),
+        // cobrança de uma compra sua: a pessoa paga quando a sua conta vence
+        data: data || (origem && num(r.valor) > 0 ? quandoPagar(origem, formas) : ''),
+        row: r,
+      }
+    }),
     rodizios: (t.rodizios ?? [])
       .filter((r) => str(r.nome))
       .map((r) => ({
@@ -443,18 +478,7 @@ export function buildModel(db: DB): Model {
         row: r,
       }))
       .sort((a, b) => b.data.localeCompare(a.data)),
-    formas: t.formas_pagamento
-      .filter((r) => str(r.nome))
-      .map((r) => ({
-        nome: str(r.nome),
-        cartao: str(r.tipo).toLowerCase().startsWith('cart'),
-        dia_vencimento: str(r.dia_vencimento) ? num(r.dia_vencimento) : null,
-        dias_fechamento: str(r.dias_fechamento) ? num(r.dias_fechamento) : null,
-        limite: num(r.limite) || null,
-        mes_seguinte: isYes(r.fatura_vence_mes_seguinte),
-        cor: str(r.cor),
-      }))
-      .sort((a, b) => ordemAlfabetica(a.nome, b.nome)),
+    formas,
     categorias: t.categorias
       .filter((r) => str(r.nome))
       .map((r) => ({ nome: str(r.nome), orcamento: num(r.orcamento_mensal), cor: str(r.cor) }))
