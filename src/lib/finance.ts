@@ -154,6 +154,7 @@ export function itensDoMes(model: Model, mes: string): { itens: Lancamento[]; fi
       parcelamento_id: '',
       fixo_id: f.serie,
       carro: '',
+      estabelecimento: '',
       projetado: true,
       fixo: f,
     }))

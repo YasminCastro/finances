@@ -32,6 +32,7 @@ export interface NovoParcelado {
   mes_primeira_parcela: string
   categoria: string
   forma_pagamento: string
+  estabelecimento?: string
   /** AAAA-MM-DD; fica na 1ª parcela */
   data_compra?: string
   /** parte da compra que é de outra pessoa (vira cobrança em cada parcela) */
@@ -193,6 +194,7 @@ export function useFinance() {
             valor,
             categoria: p.categoria,
             forma_pagamento: p.forma_pagamento,
+            estabelecimento: p.estabelecimento ?? '',
             tipo: 'parcela',
             parcelas_restantes: p.total_parcelas - k,
             parcelamento_id: pid,

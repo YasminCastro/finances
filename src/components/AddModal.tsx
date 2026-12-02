@@ -3,7 +3,8 @@ import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { addMeses, brl, dataCurta, dividirParcelas, faturaDaCompra, formaDe, hoje, mesCurto, vencimentoFatura } from '../lib/finance'
-import { num } from '../lib/model'
+import { normEstabelecimento, num } from '../lib/model'
+import { EstabelecimentoInput } from './EstabelecimentoInput'
 import type { Model } from '../lib/model'
 import type { Finance } from '../lib/store'
 import { Button, Field, cx, inputCls } from './kit'
@@ -44,6 +45,7 @@ export function AddModal({
     pessoa: '',
     dia_vencimento: '',
     vencimento: '',
+    estabelecimento: '',
   }))
   const [err, setErr] = useState<string | null>(null)
   const [cobranca, setCobranca] = useState<CobrancaForm>(COBRANCA_VAZIA)
@@ -85,6 +87,7 @@ export function AddModal({
     const a = finance.actions
     let ok = false
     const d = f.descricao.trim()
+    const estabelecimento = normEstabelecimento(model, f.estabelecimento ?? '')
     const cobr = kind === 'gasto' || kind === 'parcelado' ? montarCobranca(cobranca, valor) : undefined
     if (typeof cobr === 'string') return setErr(cobr)
     switch (kind) {
@@ -98,6 +101,7 @@ export function AddModal({
             categoria: f.categoria,
             forma_pagamento: f.forma_pagamento,
             vencimento: semCartao ? f.vencimento : '',
+            estabelecimento,
           },
           cobr,
         )
@@ -110,6 +114,7 @@ export function AddModal({
           mes_primeira_parcela: mesRef,
           categoria: f.categoria,
           forma_pagamento: f.forma_pagamento,
+          estabelecimento,
           data_compra: f.data,
           cobranca: cobr,
           dia_pagamento: semCartao && diaPagamento ? diaPagamento : undefined,
@@ -184,9 +189,11 @@ export function AddModal({
   )
 
   let campos: ReactNode = null
+  const estabelecimentoField = <EstabelecimentoInput model={model} value={f.estabelecimento ?? ''} onChange={set('estabelecimento')} />
   if (kind === 'gasto')
     campos = (
       <>
+        {estabelecimentoField}
         <Row>
           <Field label="Data">
             <DatePicker value={f.data ?? ''} onChange={set('data')} />
@@ -214,6 +221,7 @@ export function AddModal({
     const manual = f.mes_manual === 'sim'
     campos = (
       <>
+        {estabelecimentoField}
         <Row>
           <Field label="Número de parcelas">
             <input type="number" min={1} max={72} className={inputCls} value={f.total_parcelas ?? ''} onChange={(e) => set('total_parcelas')(e.target.value)} />

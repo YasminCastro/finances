@@ -47,7 +47,7 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
     return r.itens
       .filter((l) => !forma || l.forma_pagamento === forma)
       .filter((l) => !categoria || l.categoria === categoria)
-      .filter((l) => !qq || `${l.descricao} ${l.categoria} ${l.forma_pagamento}`.toLowerCase().includes(qq))
+      .filter((l) => !qq || `${l.descricao} ${l.estabelecimento} ${l.categoria} ${l.forma_pagamento}`.toLowerCase().includes(qq))
   }, [r.itens, forma, categoria, q])
   const lista = tipo ? base.filter((l) => l.tipo === tipo) : base
   const total = lista.reduce((a, l) => a + l.valor, 0)

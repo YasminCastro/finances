@@ -4,7 +4,8 @@ import { AdiantarParcelas } from './AdiantarParcelas'
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { CUSTOS_CARRO, NAO_E_CARRO, addMeses, custoCarro, custoDeduzido, faturaDaCompra, fmt, formaDe, mesCurto } from '../lib/finance'
-import { chaveParcela, num } from '../lib/model'
+import { chaveParcela, normEstabelecimento, num } from '../lib/model'
+import { EstabelecimentoInput } from './EstabelecimentoInput'
 import type { Lancamento, Model } from '../lib/model'
 import type { Cell } from '../lib/google'
 import type { Finance, ItemSalvar } from '../lib/store'
@@ -43,6 +44,7 @@ export function EditLancamentoModal({
     categoria: l.categoria,
     forma_pagamento: l.forma_pagamento,
     carro: l.carro,
+    estabelecimento: l.estabelecimento,
   })
   const [escopo, setEscopo] = useState<'esta' | 'proximas' | 'todas'>('esta')
   const [err, setErr] = useState<string | null>(null)
@@ -106,6 +108,7 @@ export function EditLancamentoModal({
       categoria: f.categoria,
       forma_pagamento: f.forma_pagamento,
       carro: f.carro,
+      estabelecimento: normEstabelecimento(model, f.estabelecimento),
     }
     const itens = emLote
       ? lote.map((x) => ({
@@ -201,6 +204,9 @@ export function EditLancamentoModal({
               <MoneyInput value={f.valor} onChange={set('valor')} negativo />
             </Field>
           </Row>
+          {(l.tipo !== 'fixo' || f.estabelecimento) && (
+            <EstabelecimentoInput model={model} value={f.estabelecimento} onChange={set('estabelecimento')} />
+          )}
           <Row>
             <Field label="Data">
               <DatePicker value={f.data} onChange={set('data')} />

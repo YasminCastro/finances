@@ -58,6 +58,8 @@ export interface Lancamento {
   carro: string
   /** AAAA-MM-DD: quando pagar (contas fora do cartão, ex.: pagar a uma pessoa); nas parcelas vale o mesmo dia em cada mês */
   vencimento?: string
+  /** onde foi a compra (Uber, iFood…); vazio = não informado */
+  estabelecimento: string
   row?: Row
   /** fixo calculado a partir do modelo (ainda não lançado na planilha) */
   projetado?: boolean
@@ -292,6 +294,24 @@ export interface Categoria {
   cor: string
 }
 
+/** Estabelecimentos já usados, dos mais frequentes para os menos (grafia da vez mais recente). */
+export function estabelecimentosConhecidos(model: Model): string[] {
+  const cont = new Map<string, { nome: string; n: number }>()
+  for (const l of model.lancamentos) {
+    if (!l.estabelecimento || l.estimada) continue
+    const k = l.estabelecimento.toLowerCase()
+    const c = cont.get(k)
+    cont.set(k, { nome: l.estabelecimento, n: (c?.n ?? 0) + 1 })
+  }
+  return [...cont.values()].sort((a, b) => b.n - a.n || ordemAlfabetica(a.nome, b.nome)).map((c) => c.nome)
+}
+
+/** Usa a grafia já salva ("uber" → "Uber") para o mesmo estabelecimento não virar dois no painel. */
+export function normEstabelecimento(model: Model, nome: string) {
+  const s = nome.trim().replace(/\s+/g, ' ')
+  return estabelecimentosConhecidos(model).find((e) => e.toLowerCase() === s.toLowerCase()) ?? s
+}
+
 /** Cor da categoria pelo nome (cinza se não existir mais). */
 export function corCategoria(model: Model, nome: string) {
   return model.categorias.find((c) => c.nome.toLowerCase() === nome.toLowerCase())?.cor ?? '#94a3b8'
@@ -371,6 +391,7 @@ export function buildModel(db: DB): Model {
       fixo_id: str(r.fixo_id),
       carro: str(r.carro),
       vencimento: normData(r.vencimento),
+      estabelecimento: str(r.estabelecimento),
       row: r,
     }
   })
