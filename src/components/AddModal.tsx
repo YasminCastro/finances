@@ -38,8 +38,8 @@ export function AddModal({
     valor: '',
     data: hoje(),
     mes_ref: mes,
-    categoria: model.categorias[0]?.nome ?? '',
-    forma_pagamento: formaMaisUsada(model),
+    categoria: ultimaUsada(model.categorias.map((c) => c.nome), ULTIMA_CATEGORIA) ?? model.categorias[0]?.nome ?? '',
+    forma_pagamento: ultimaUsada(model.formas.map((x) => x.nome), ULTIMA_FORMA) ?? formaMaisUsada(model),
     total_parcelas: '2',
     destino: model.destinos[0] ?? '',
     pessoa: '',
@@ -147,7 +147,13 @@ export function AddModal({
         ok = await a.append('a_receber', 'R', [{ pessoa: f.pessoa.trim(), descricao: d, mes_ref: mesRef, valor, recebido: 'não' }])
         break
     }
-    if (ok) onClose()
+    if (ok) {
+      if (kind === 'gasto' || kind === 'parcelado' || kind === 'fixo') {
+        lembrar(ULTIMA_CATEGORIA, f.categoria)
+        lembrar(ULTIMA_FORMA, f.forma_pagamento)
+      }
+      onClose()
+    }
   }
 
   const opts = (xs: string[]) => xs.map((x) => <option key={x}>{x}</option>)
@@ -443,6 +449,27 @@ export function AddModal({
       </form>
     </div>
   )
+}
+
+const ULTIMA_CATEGORIA = 'finances:ultima-categoria'
+const ULTIMA_FORMA = 'finances:ultima-forma'
+
+/** Última opção salva neste navegador, se ela ainda existir. */
+function ultimaUsada(opcoes: string[], chave: string) {
+  try {
+    const v = localStorage.getItem(chave)
+    return v && opcoes.includes(v) ? v : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function lembrar(chave: string, valor: string | undefined) {
+  try {
+    if (valor) localStorage.setItem(chave, valor)
+  } catch {
+    /* sem localStorage: segue com o padrão */
+  }
 }
 
 /** Forma de pagamento mais usada nos últimos 50 gastos (sugestão padrão do formulário). */
