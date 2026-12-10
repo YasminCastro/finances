@@ -1,6 +1,6 @@
 import { CalendarCheck, Check } from 'lucide-react'
 import { useState } from 'react'
-import { brl, dataCurta, fmt, hoje } from '../../lib/finance'
+import { brl, dataCurta, fmt, hoje, mesCurto } from '../../lib/finance'
 import type { Conta } from '../../lib/finance'
 import { Card, Empty, Money, cx } from '../kit'
 
@@ -86,7 +86,7 @@ export function ContasCard({
           const atrasada = !pago && !!c.vencimento && c.vencimento < h
           const venceHoje = !pago && c.vencimento === h
           return (
-            <li key={c.ref} className="flex items-center gap-3 py-2.5">
+            <li key={`${c.mes_ref}|${c.ref}`} className="flex items-center gap-3 py-2.5">
               <button
                 disabled={busy}
                 onClick={() => onToggle(c)}
@@ -115,6 +115,7 @@ export function ContasCard({
                   ) : (
                     'sem vencimento'
                   )}
+                  {c.atrasadaDe && <span className="font-medium text-bad"> · de {mesCurto(c.atrasadaDe, false)}</span>}
                   {c.subtitulo && ` · ${c.subtitulo}`}
                 </div>
               </div>

@@ -216,6 +216,10 @@ export interface Conta {
   vencimento: string | null // AAAA-MM-DD
   cor: string
   cartao: boolean
+  /** mês a que a conta pertence (é com ele que o pagamento é gravado); na fatura, o mês de referência dela */
+  mes_ref: string
+  /** conta de um mês anterior que ainda não foi paga e passou para o mês visto: o mês de origem */
+  atrasadaDe?: string
   pagamento?: Pagamento
 }
 
@@ -261,54 +265,82 @@ export function faturaDaCompra(forma: Forma | undefined, data: string): { mes_re
   return null
 }
 
-export function contasDoMes(model: Model, mes: string): Conta[] {
-  const { itens } = itensDoMes(model, mes)
+/**
+ * Fatura "do mês" de um cartão: a que recebe as compras feitas no mês (ex.: dezembro → a que vence em janeiro).
+ * Devolve o mês de referência dela. Sem fechamento configurado, usa a que vence no mês seguinte.
+ */
+export function faturaDoMes(forma: Forma, mes: string) {
+  return faturaDaCompra(forma, `${mes}-15`)?.mes_ref ?? (forma.mes_seguinte ? mes : addMeses(mes, 1))
+}
+
+/** Contas que pertencem ao mês: as cobranças fora do cartão do mês e a fatura de cada cartão com as compras do mês. */
+function contasProprias(model: Model, mes: string): Conta[] {
   const contas: Conta[] = []
-  const porCartao = new Map<string, Lancamento[]>()
   // gastos que outra pessoa pagou por você (abatidos do que ela te deve) não são contas a pagar
   const abatidos = new Set(model.receber.filter((r) => r.valor < 0 && r.origem).map((r) => r.origem))
-  for (const l of itens) {
+  for (const l of itensDoMes(model, mes).itens) {
     if (abatidos.has(l.id)) continue
     const f = formaDe(model, l.forma_pagamento)
-    if (f?.cartao) {
-      const k = f.nome
-      porCartao.set(k, [...(porCartao.get(k) ?? []), l])
-    } else {
-      const ref = l.projetado ? `fixo:${l.fixo!.serie}` : `lanc:${l.id}`
-      // a versão da conta que vale no mês (com dia de cobrança), não a primeira da série
-      const versoes = l.fixo ? [l.fixo] : l.tipo === 'fixo' ? versoesDoFixo(model, l).filter((f) => f.dia_vencimento) : []
-      const modelo = versoes.find((f) => vigente(f, mes)) ?? versoes[versoes.length - 1]
-      contas.push({
-        ref,
-        titulo: l.descricao,
-        subtitulo: [l.forma_pagamento || 'Sem forma', l.tipo === 'parcela' && l.parcelas_restantes ? `faltam ${l.parcelas_restantes}` : '']
-          .filter(Boolean)
-          .join(' · '),
-        valor: l.valor,
-        // data de pagamento do lançamento (no mesmo dia em cada mês, nas parcelas) ou o dia da cobrança do fixo
-        vencimento: l.vencimento
-          ? l.tipo === 'parcela'
-            ? venc(mes, Number(l.vencimento.slice(8, 10)))
-            : l.vencimento
-          : venc(mes, modelo?.dia_vencimento ?? null),
-        cor: f?.cor || '',
-        cartao: false,
-      })
-    }
-  }
-  for (const [nome, ls] of porCartao) {
-    const f = formaDe(model, nome)!
+    if (f?.cartao) continue
+    const ref = l.projetado ? `fixo:${l.fixo!.serie}` : `lanc:${l.id}`
+    // a versão da conta que vale no mês (com dia de cobrança), não a primeira da série
+    const versoes = l.fixo ? [l.fixo] : l.tipo === 'fixo' ? versoesDoFixo(model, l).filter((f) => f.dia_vencimento) : []
+    const modelo = versoes.find((f) => vigente(f, mes)) ?? versoes[versoes.length - 1]
     contas.push({
-      ref: `fatura:${nome}`,
-      titulo: `Fatura ${nome}`,
-      subtitulo: `${ls.length} ${ls.length === 1 ? 'lançamento' : 'lançamentos'}`,
-      valor: sum(ls),
-      vencimento: vencimentoFatura(f, mes),
-      cor: f.cor,
-      cartao: true,
+      ref,
+      titulo: l.descricao,
+      subtitulo: [l.forma_pagamento || 'Sem forma', l.tipo === 'parcela' && l.parcelas_restantes ? `faltam ${l.parcelas_restantes}` : '']
+        .filter(Boolean)
+        .join(' · '),
+      valor: l.valor,
+      // data de pagamento do lançamento (no mesmo dia em cada mês, nas parcelas) ou o dia da cobrança do fixo
+      vencimento: l.vencimento
+        ? l.tipo === 'parcela'
+          ? venc(mes, Number(l.vencimento.slice(8, 10)))
+          : l.vencimento
+        : venc(mes, modelo?.dia_vencimento ?? null),
+      cor: f?.cor || '',
+      cartao: false,
+      mes_ref: mes,
     })
   }
-  for (const c of contas) c.pagamento = model.pagamentos.find((p) => p.mes_ref === mes && p.referencia === c.ref)
+  for (const f of model.formas.filter((x) => x.cartao)) {
+    const ref = faturaDoMes(f, mes)
+    const nome = f.nome.toLowerCase()
+    const ls = itensDoMes(model, ref).itens.filter((l) => !abatidos.has(l.id) && l.forma_pagamento.toLowerCase() === nome)
+    if (!ls.length) continue
+    contas.push({
+      ref: `fatura:${f.nome}`,
+      titulo: `Fatura ${f.nome}`,
+      subtitulo: `${ls.length} ${ls.length === 1 ? 'lançamento' : 'lançamentos'}`,
+      valor: sum(ls),
+      vencimento: vencimentoFatura(f, ref),
+      cor: f.cor,
+      cartao: true,
+      mes_ref: ref,
+    })
+  }
+  for (const c of contas) c.pagamento = model.pagamentos.find((p) => p.mes_ref === c.mes_ref && p.referencia === c.ref)
+  return contas
+}
+
+/** até quantos meses para trás uma conta não paga continua aparecendo */
+const MESES_ATRASO = 12
+
+/**
+ * Contas a pagar do mês: as do próprio mês e as de meses anteriores que ainda não foram marcadas como pagas
+ * e cujo vencimento já passou (a fatura que vence 10/01 só passa para o mês seguinte a partir de 11/01; sem vencimento, não passa).
+ * Só puxa atrasadas a partir do primeiro mês com algum pagamento marcado (o histórico importado nunca foi marcado).
+ */
+export function contasDoMes(model: Model, mes: string): Conta[] {
+  const contas = contasProprias(model, mes)
+  const inicio = model.pagamentos.reduce<string | null>((a, p) => (/^\d{4}-\d{2}$/.test(p.mes_ref) && (!a || p.mes_ref < a) ? p.mes_ref : a), null)
+  if (inicio) {
+    const h = hoje()
+    const de = addMeses(mes, -MESES_ATRASO)
+    for (let m = inicio > de ? inicio : de; m < mes; m = addMeses(m, 1))
+      for (const c of contasProprias(model, m)) if (!c.pagamento && c.valor > 0 && c.vencimento && c.vencimento < h) contas.push({ ...c, atrasadaDe: m })
+  }
   return contas.sort((a, b) => (a.vencimento ?? '9999').localeCompare(b.vencimento ?? '9999') || b.valor - a.valor)
 }
 

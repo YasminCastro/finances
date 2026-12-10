@@ -405,11 +405,12 @@ export function useFinance() {
           await updateRows(t, d, 'formas_pagamento', formas)
         }),
 
-      togglePago: (mes: string, c: Conta) =>
+      /** Marca a conta como paga no mês a que ela pertence (na fatura, o mês de referência dela). */
+      togglePago: (c: Conta) =>
         run((t, d) =>
           c.pagamento
             ? deleteRows(t, d, 'pagamentos', [c.pagamento.row])
-            : appendRows(t, d, 'pagamentos', [{ id: newId('G'), mes_ref: mes, referencia: c.ref, valor: c.valor, pago_em: hoje() }]),
+            : appendRows(t, d, 'pagamentos', [{ id: newId('G'), mes_ref: c.mes_ref, referencia: c.ref, valor: c.valor, pago_em: hoje() }]),
         ),
 
       toggleRecebido: (r: Receber) => run((t, d) => marcar(t, d, [r], !r.recebido)),

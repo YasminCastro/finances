@@ -24,7 +24,7 @@ export function Overview({ model, mes, finance }: { model: Model; mes: string; f
       <SaldoCard r={r} mes={mes} historico={historico} busy={busy}
         onLancarEntradas={(itens) => actions.lancarEntradas(mes, itens)}
       />
-      <ContasCard contas={contas} busy={busy} onToggle={(c) => actions.togglePago(mes, c)} />
+      <ContasCard contas={contas} busy={busy} onToggle={actions.togglePago} />
       <CartoesCard model={model} mes={mes} />
       <CategoriasCard cats={categoriasDoMes(model, mes)} />
       <ReceberCard model={model} mes={mes} busy={busy} onToggle={actions.toggleRecebido} />
