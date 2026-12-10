@@ -18,9 +18,18 @@ export function ContasCard({
   const totalPendente = pendentes.reduce((a, c) => a + c.valor, 0)
   const total = contas.reduce((a, c) => a + c.valor, 0)
   const pago = total - totalPendente
-  const proximo = pendentes.find((c) => c.vencimento)?.vencimento
-  const dias = [...new Set(contas.map((c) => c.vencimento ?? 'sem'))]
-  const visiveis = dia ? contas.filter((c) => (c.vencimento ?? 'sem') === dia) : contas
+  const proximo = pendentes.map((c) => c.vencimento).filter(Boolean).sort()[0]
+  // 'sem' (sem data) fica por último: letras vêm depois dos dígitos das datas
+  const dias = [...new Set(contas.map((c) => c.vencimento ?? 'sem'))].sort()
+  // as já pagas vão para o fim; dentro de cada grupo, por data de vencimento (sem data por último)
+  const visiveis = (dia ? contas.filter((c) => (c.vencimento ?? 'sem') === dia) : contas)
+    .slice()
+    .sort(
+      (a, b) =>
+        Number(!!a.pagamento) - Number(!!b.pagamento) ||
+        Number(!a.vencimento) - Number(!b.vencimento) ||
+        (a.vencimento ?? '').localeCompare(b.vencimento ?? ''),
+    )
   const h = hoje()
 
   return (

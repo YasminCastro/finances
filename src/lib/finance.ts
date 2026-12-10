@@ -66,7 +66,13 @@ export interface ResumoMes {
   parcelas: number
   gastos: number
   saidas: number
+  /** só a renda do mês (sem a sobra trazida do mês anterior) */
   entradas: number
+  /** sobra do mês anterior trazida para este mês */
+  saldoAnterior: number
+  /** sobra deste mês levada para o mês seguinte */
+  levado: number
+  /** entradas + saldo anterior − saídas − levado */
   saldo: number
   investido: number
 }
@@ -178,8 +184,17 @@ export function entradasDoMes(model: Model, mes: string): { itens: Entrada[]; pr
   const nomes = new Set(doMes.map((e) => e.descricao.toLowerCase()))
   const projetadas: Entrada[] = model.entradasFixas
     .filter((f) => vigente(f, mes) && !nomes.has(f.descricao.toLowerCase()))
-    .map((f) => ({ id: `ef:${f.id}`, mes_ref: mes, descricao: f.descricao, valor: f.valor, projetado: true }))
+    .map((f) => ({ id: `ef:${f.id}`, mes_ref: mes, descricao: f.descricao, valor: f.valor, origem: '', projetado: true }))
   return { itens: [...doMes, ...projetadas], projetadas: projetadas.length > 0 }
+}
+
+/** Entrada que é a sobra de um mês anterior trazida para o mês (não é renda). */
+export const ORIGEM_SOBRA = 'saldo_anterior'
+export const ehSobraAnterior = (e: Entrada) => e.origem === ORIGEM_SOBRA
+
+/** Sobras trazidas para o mês (lançadas nele, vindas do mês anterior). */
+export function sobrasTrazidas(model: Model, mes: string) {
+  return model.entradas.filter((e) => e.mes_ref === mes && ehSobraAnterior(e))
 }
 
 export function resumoMes(model: Model, mes: string): ResumoMes {
@@ -189,7 +204,9 @@ export function resumoMes(model: Model, mes: string): ResumoMes {
   const gastos = sum(itens.filter((l) => l.tipo === 'gasto'))
   const saidas = fixos + parcelas + gastos
   const ent = entradasDoMes(model, mes)
-  const entradas = sum(ent.itens)
+  const entradas = sum(ent.itens.filter((e) => !ehSobraAnterior(e)))
+  const saldoAnterior = sum(ent.itens.filter(ehSobraAnterior))
+  const levado = sum(sobrasTrazidas(model, addMeses(mes, 1)))
   const investido = sum(model.investimentos.filter((i) => i.mes_ref === mes))
   return {
     itens,
@@ -201,9 +218,20 @@ export function resumoMes(model: Model, mes: string): ResumoMes {
     gastos,
     saidas,
     entradas,
-    saldo: entradas - saidas,
+    saldoAnterior,
+    levado,
+    saldo: entradas + saldoAnterior - saidas - levado,
     investido,
   }
+}
+
+/**
+ * Quanto sobrou do mês anterior a `mes` sem investir e ainda não trazido para cá:
+ * entradas + sobra que ele já tinha recebido − saídas − investido.
+ */
+export function sobraDoMesAnterior(model: Model, mes: string) {
+  const ant = resumoMes(model, addMeses(mes, -1))
+  return Math.round((ant.saldo + ant.levado - ant.investido) * 100) / 100
 }
 
 // ---------- contas a pagar ----------

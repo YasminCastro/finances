@@ -196,6 +196,8 @@ export interface Entrada {
   mes_ref: string
   descricao: string
   valor: number
+  /** '' = renda; 'saldo_anterior' = sobra de um mês anterior trazida para este mês */
+  origem: string
   /** entrada fixa estimada (ainda não lançada no mês) */
   projetado?: boolean
   row?: Row
@@ -427,6 +429,7 @@ export function buildModel(db: DB): Model {
       mes_ref: normMes(r.mes_ref),
       descricao: str(r.descricao),
       valor: num(r.valor),
+      origem: str(r.origem),
       row: r,
     })),
     entradasFixas: t.entradas_fixas.filter((r) => str(r.descricao)).map(versao),

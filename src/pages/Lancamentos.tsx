@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowDownLeft, ChevronRight, HandCoins, Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { cobrancasPorLancamento, fmt, formaDe, hoje, mesAtual, mesCurto, reembolsoDoMes, resumoMes } from '../lib/finance'
+import { cobrancasPorLancamento, ehSobraAnterior, fmt, formaDe, hoje, mesAtual, mesCurto, reembolsoDoMes, resumoMes } from '../lib/finance'
 import { corCategoria, vigente } from '../lib/model'
 import type { Entrada, Lancamento, Model, Receber, TipoLimite } from '../lib/model'
 import type { Finance } from '../lib/store'
@@ -277,7 +277,7 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
         )}
       </Card>
 
-      <Entradas model={model} mes={mes} itens={r.entradasItens} total={r.entradas} onEdit={setEditandoEntrada} />
+      <Entradas model={model} mes={mes} itens={r.entradasItens} total={r.entradas + r.saldoAnterior} onEdit={setEditandoEntrada} />
 
       {editando && <EditLancamentoModal lancamento={editando} onClose={() => setEditando(null)} model={model} finance={finance} />}
       {editandoEntrada && <EditEntradaModal entrada={editandoEntrada} onClose={() => setEditandoEntrada(null)} model={model} finance={finance} />}
@@ -410,7 +410,8 @@ function Entradas({ model, mes, itens, total, onEdit }: { model: Model; mes: str
       ) : (
         <ul className="border-t border-line pb-2">
           {lista.map((e, idx) => {
-            const fixa = e.projetado || fixas.has(e.descricao.toLowerCase())
+            const sobra = ehSobraAnterior(e)
+            const fixa = !sobra && (e.projetado || fixas.has(e.descricao.toLowerCase()))
             // mês futuro: o valor da entrada fixa já é o valor do mês, não uma estimativa a confirmar
             const aConfirmar = e.projetado && mes <= mesAtual()
             return (
@@ -436,7 +437,7 @@ function Entradas({ model, mes, itens, total, onEdit }: { model: Model; mes: str
                         aConfirmar && 'border-dashed border-current/40 bg-transparent',
                       )}
                     >
-                      {fixa ? 'fixa' : 'extra'}
+                      {sobra ? 'mês anterior' : fixa ? 'fixa' : 'extra'}
                       {aConfirmar && ' · estimado'}
                     </span>
                   </span>

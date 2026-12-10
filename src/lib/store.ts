@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { addMeses, dividirParcelas, hoje } from './finance'
+import { MESES, ORIGEM_SOBRA, addMeses, dividirParcelas, hoje } from './finance'
 import type { Conta } from './finance'
 import {
   AuthError,
@@ -339,6 +339,20 @@ export function useFinance() {
             itens.map((e, k) => ({ id: newId('E') + k, mes_ref: mes, descricao: e.descricao, valor: e.valor })),
           ),
         ),
+
+      /**
+       * Traz para `mes` a sobra do mês anterior (o que ficou na conta sem investir). Se já tiver sido trazida,
+       * atualiza o valor; valor 0 desfaz.
+       */
+      trazerSobra: (mes: string, valor: number, atual: Entrada | null) =>
+        run((t, d) => {
+          if (atual?.row) return valor ? updateRow(t, d, 'entradas', atual.row, { valor }) : deleteRows(t, d, 'entradas', [atual.row])
+          if (!valor) return Promise.resolve()
+          const ant = MESES[Number(addMeses(mes, -1).slice(5)) - 1].toLowerCase()
+          return appendRows(t, d, 'entradas', [
+            { id: newId('E'), mes_ref: mes, descricao: `Sobra de ${ant}`, valor, origem: ORIGEM_SOBRA },
+          ])
+        }),
 
       /** Edita uma entrada já lançada (descrição, valor, mês). */
       editarEntrada: (e: Entrada, campos: { descricao: string; valor: number; mes_ref: string }) =>

@@ -45,6 +45,8 @@ interface DadosMes {
   mes: string
   entradas: number
   saidasTotal: number
+  /** sobra do mês, já contando a sobra trazida do mês anterior e a levada para o seguinte */
+  saldo: number
   investido: number
   itens: Lancamento[] // já filtrados
   porTipo: Record<Tipo, number>
@@ -76,7 +78,7 @@ export function Dashboard({ model, mes: ref, setMes: setRef }: { model: Model; m
       const itens = r.itens.filter(passa)
       const porTipo = { fixo: 0, parcela: 0, gasto: 0 } as Record<Tipo, number>
       for (const l of itens) porTipo[l.tipo] += l.valor
-      const d = { mes: m, entradas: r.entradas, saidasTotal: r.saidas, investido: r.investido, itens, porTipo, saidas: soma(itens) }
+      const d = { mes: m, entradas: r.entradas, saidasTotal: r.saidas, saldo: r.saldo, investido: r.investido, itens, porTipo, saidas: soma(itens) }
       cache.set(m, d)
       return d
     }
@@ -85,7 +87,7 @@ export function Dashboard({ model, mes: ref, setMes: setRef }: { model: Model; m
 
   const atual = meses.map(dados)
   const antes = anteriores.map(dados)
-  const tot = (xs: DadosMes[], k: 'entradas' | 'saidas' | 'saidasTotal' | 'investido') => xs.reduce((a, x) => a + x[k], 0)
+  const tot = (xs: DadosMes[], k: 'entradas' | 'saidas' | 'saidasTotal' | 'saldo' | 'investido') => xs.reduce((a, x) => a + x[k], 0)
 
   // ----- semana (só no período de um mês) -----
   // a semana escolhida vale só para o mês em que foi escolhida
@@ -101,7 +103,7 @@ export function Dashboard({ model, mes: ref, setMes: setRef }: { model: Model; m
   const entradas = tot(atual, 'entradas')
   const saidas = semana ? semana.total : tot(atual, 'saidas')
   const saidasAntes = semana ? soma(itensSemAntes) : tot(antes, 'saidas')
-  const sobra = entradas - tot(atual, 'saidasTotal')
+  const sobra = tot(atual, 'saldo')
   const investido = tot(atual, 'investido')
   const temFuturo = meses.some((m) => m > hojeMes)
 
@@ -241,7 +243,7 @@ export function Dashboard({ model, mes: ref, setMes: setRef }: { model: Model; m
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-4">
         <Kpi label="Entradas" valor={entradas} antes={tot(antes, 'entradas')} bomSubir />
         <Kpi label={`${semana ? `Saídas · Semana ${idxSem + 1}` : 'Saídas'}${filtrando ? ' (filtradas)' : ''}`} valor={saidas} antes={saidasAntes} />
-        <Kpi label="Sobra" valor={sobra} antes={tot(antes, 'entradas') - tot(antes, 'saidasTotal')} bomSubir tom={sobra < 0 ? 'bad' : 'default'} />
+        <Kpi label="Sobra" valor={sobra} antes={tot(antes, 'saldo')} bomSubir tom={sobra < 0 ? 'bad' : 'default'} />
         <Kpi label="Investido" valor={investido} antes={tot(antes, 'investido')} bomSubir extra={entradas > 0 ? `${Math.round((investido / entradas) * 100)}% das entradas` : undefined} />
         {semana && semAntes ? (
           <Kpi
@@ -384,7 +386,7 @@ function Fluxo({ dados, selecionados, hojeMes, filtrando }: { dados: DadosMes[];
         {dados.map((d) => {
           const sel = selecionados.includes(d.mes) && selecionados.length === 1
           const futuro = d.mes > hojeMes
-          const saldo = d.entradas - d.saidasTotal
+          const saldo = d.saldo
           return (
             <div
               key={d.mes}

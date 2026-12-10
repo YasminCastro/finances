@@ -227,6 +227,7 @@ const AUTO_COLUMNS: Partial<Record<Tab, string[]>> = {
   categorias: ['cor'],
   destinos_investimento: ['percentual', 'meta', 'meta_meses'],
   a_receber: ['origem', 'tipo', 'recebido_em', 'data'],
+  entradas: ['origem'],
 }
 
 export type Cell = string | number
