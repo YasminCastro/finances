@@ -253,7 +253,7 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
           <div className="border-t border-line pb-2">
             {dias.map((d) => (
               <section key={d.chave} aria-label={d.titulo}>
-                <div className="flex items-baseline justify-between gap-3 px-4 pt-4 pb-1.5 sm:px-5">
+                <div className={cx('flex items-baseline justify-between gap-3 px-4 pt-4 pb-1.5 sm:px-5', d.itens.every(fixoFuturo) && 'opacity-50')}>
                   <h3 className="min-w-0 truncate text-xs font-semibold text-ink first-letter:uppercase">
                     {d.titulo}
                     <span className="ml-1.5 font-normal text-faint">
@@ -299,6 +299,9 @@ function etiqueta(l: Lancamento): { texto: string; tom: 'warn' | 'primary' | 'mu
   return null
 }
 
+/** Conta fixa cujo dia de cobrança ainda não chegou: aparece mais apagada até o dia. */
+const fixoFuturo = (l: Lancamento) => l.tipo === 'fixo' && !!l.data && l.data > hoje()
+
 const TOM = {
   warn: 'bg-warn-soft text-warn border-transparent',
   primary: 'bg-primary-soft text-primary border-transparent',
@@ -310,14 +313,15 @@ function Item({ l, model, cobrancas, onEdit }: { l: Lancamento; model: Model; co
   const corForma = formaDe(model, l.forma_pagamento)?.cor
   const tag = etiqueta(l)
   const estimado = l.projetado || l.estimada
+  const futuro = fixoFuturo(l)
 
   return (
     <button
       type="button"
       onClick={onEdit}
       disabled={l.projetado}
-      title={tag?.titulo ?? 'Editar'}
-      className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors enabled:hover:bg-soft/70 focus-visible:bg-soft/70 focus-visible:outline-none sm:gap-3.5 sm:px-5"
+      title={futuro ? `Ainda não cobrado: cai em ${l.data.split('-').reverse().slice(0, 2).join('/')}` : (tag?.titulo ?? 'Editar')}
+      className={cx(futuro && 'opacity-50', "group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors enabled:hover:bg-soft/70 focus-visible:bg-soft/70 focus-visible:outline-none sm:gap-3.5 sm:px-5")}
     >
       <span
         className="flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold"
