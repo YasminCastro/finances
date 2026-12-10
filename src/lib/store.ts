@@ -8,6 +8,7 @@ import {
   appendRows,
   deleteRows,
   getStoredToken,
+  TOKEN_KEY,
   loadDB,
   loadGoogleScript,
   newId,
@@ -80,6 +81,23 @@ export function useFinance() {
 
   useEffect(() => {
     loadGoogleScript().catch(() => {})
+  }, [])
+
+  // Login/logout feito em outra aba vale aqui também.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== TOKEN_KEY) return
+      const t = getStoredToken()
+      if (t === tokenRef.current) return
+      tokenRef.current = t
+      setToken(t)
+      if (!t) {
+        setDb(null)
+        setSemAcesso(false)
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
   }, [])
 
   const handle = useCallback((e: unknown) => {

@@ -13,16 +13,10 @@ const APP_ID = (CLIENT_ID ?? '').split('-')[0]
 // drive.file: o token só alcança arquivos que você liberou para o app (pelo seletor), e não todas as
 // suas planilhas. A liberação fica gravada na conta Google: é preciso escolher a planilha uma vez só.
 const SCOPE = 'https://www.googleapis.com/auth/drive.file'
-const TOKEN_KEY = 'financas.token'
+export const TOKEN_KEY = 'financas.token'
 
-// O token fica no sessionStorage: vale só para esta aba e some ao fechá-la (no localStorage ele ficaria
-// disponível em todas as abas e sobreviveria ao fechar o navegador). Limpa o que versões antigas gravaram.
-try {
-  localStorage.removeItem(TOKEN_KEY)
-} catch {
-  /* armazenamento indisponível */
-}
-
+// O token fica no localStorage: vale para todas as abas até expirar (o Google dá ~1 hora de validade e
+// não permite estender isso sem um servidor). Sair numa aba desloga as outras (ver evento 'storage').
 interface TokenResponse {
   access_token?: string
   expires_in?: number | string
@@ -78,7 +72,7 @@ export class SemAcessoError extends Error {}
 
 export function getStoredToken(): string | null {
   try {
-    const s = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null') as { token: string; exp: number } | null
+    const s = JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null') as { token: string; exp: number } | null
     if (s && s.exp > Date.now() + 60_000) return s.token
   } catch {
     /* armazenamento indisponível */
@@ -88,7 +82,7 @@ export function getStoredToken(): string | null {
 
 export function clearToken() {
   try {
-    sessionStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(TOKEN_KEY)
   } catch {
     /* ignore */
   }
@@ -126,7 +120,7 @@ export async function signIn(): Promise<string> {
         }
         const exp = Date.now() + Number(r.expires_in ?? 3600) * 1000
         try {
-          sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token: r.access_token, exp }))
+          localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: r.access_token, exp }))
         } catch {
           /* segue sem lembrar o login */
         }
