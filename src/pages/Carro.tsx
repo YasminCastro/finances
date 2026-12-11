@@ -1,23 +1,30 @@
 import { escFecha } from '@/lib/utils'
 import {
-  AlertTriangle,
-  CalendarClock,
+  ArrowUpDown,
+  BatteryCharging,
   Car,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CircleDot,
   ClipboardPaste,
+  Cog,
+  Disc3,
+  Droplet,
   Ellipsis,
   FileText,
   Fuel,
   Gauge,
-  Pencil,
+  Link2,
+  Paintbrush,
   Plus,
   Siren,
   Sparkles,
+  Thermometer,
   Trash2,
   Wrench,
   X,
+  Zap,
 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
@@ -29,6 +36,7 @@ import {
   CUSTOS_CARRO,
   MESES,
   NAO_E_CARRO,
+  custoCarro,
   custoDeduzido,
   custosCarroAno,
   dataCurta,
@@ -42,8 +50,8 @@ import {
   mesCurto,
 } from '../lib/finance'
 import type { CustoCarro } from '../lib/finance'
-import { normData, num, somarMesesData } from '../lib/model'
-import type { Model, Troca } from '../lib/model'
+import { chaveParcela, normData, num, somarMesesData } from '../lib/model'
+import type { Lancamento, Model, Troca } from '../lib/model'
 import type { Cell } from '../lib/google'
 import type { Finance } from '../lib/store'
 
@@ -58,7 +66,40 @@ const COR_CUSTO: Record<CustoCarro, string> = {
 }
 
 /** Categorias sugeridas para as trocas (somadas às que você já usou). */
-const CATEGORIAS_TROCA = ['Arrefecimento', 'Bateria', 'Combustível', 'Elétrica', 'Freio', 'Ignição', 'Motor', 'Óleo', 'Pneu', 'Suspensão', 'Outros']
+const CATEGORIAS_TROCA = ['Arrefecimento', 'Bateria', 'Combustível', 'Elétrica', 'Estética', 'Freio', 'Ignição', 'Lataria e pintura', 'Motor', 'Óleo', 'Pneu', 'Suspensão', 'Outros']
+
+/** Categoria da troca sugerida pela descrição do lançamento. */
+function categoriaSugerida(descricao: string, custo: CustoCarro): string {
+  const d = descricao.toLowerCase()
+  if (/pintur|funilar|lanternag|lataria|amassad/.test(d)) return 'Lataria e pintura'
+  if (/[óo]leo/.test(d)) return 'Óleo'
+  if (/pneu|alinhament|balanceament/.test(d)) return 'Pneu'
+  if (/freio|pastilha|disco/.test(d)) return 'Freio'
+  if (/bateria/.test(d)) return 'Bateria'
+  if (custo === 'Estética') return 'Estética'
+  if (custo === 'Combustível') return 'Combustível'
+  return ''
+}
+
+/** O lançamento (ou outra parcela da mesma compra) já está ligado a uma troca? */
+function trocaDoLancamento(model: Model, l: Lancamento): Troca | undefined {
+  const chave = l.tipo === 'parcela' ? chaveParcela(l) : null
+  const porId = new Map(model.lancamentos.map((x) => [x.id, x]))
+  return model.trocas.find((t) => {
+    if (!t.lancamento_id) return false
+    if (t.lancamento_id === l.id) return true
+    const x = porId.get(t.lancamento_id)
+    return !!chave && !!x && x.tipo === 'parcela' && chaveParcela(x) === chave
+  })
+}
+
+/** Custo para a troca: numa compra parcelada, a soma das parcelas lançadas. */
+function custoDoLancamento(model: Model, l: Lancamento) {
+  if (l.tipo !== 'parcela') return l.valor
+  const chave = chaveParcela(l)
+  const total = model.lancamentos.filter((x) => x.tipo === 'parcela' && x.row && chaveParcela(x) === chave).reduce((a, x) => a + x.valor, 0)
+  return Math.max(total, l.valor)
+}
 
 const fmtKm = (n: number) => `${n.toLocaleString('pt-BR')} km`
 const anoCompleto = (d: string) => `${dataCurta(d)}/${d.slice(0, 4)}`
@@ -71,7 +112,8 @@ const lerKm = (s: string) => {
 
 export function Carro({ model, mes, setMes, finance }: { model: Model; mes: string; setMes?: (m: string) => void; finance: Finance }) {
   const [ano, setAno] = useState(Number(mes.slice(0, 4)))
-  const [troca, setTroca] = useState<Troca | 'nova' | null>(null)
+  // troca a editar, 'nova' ou um lançamento para virar troca
+  const [troca, setTroca] = useState<Troca | 'nova' | { de: Lancamento } | null>(null)
   const [importar, setImportar] = useState(false)
   useEffect(() => setAno(Number(mes.slice(0, 4))), [mes])
 
@@ -98,11 +140,20 @@ export function Carro({ model, mes, setMes, finance }: { model: Model; mes: stri
         <Resumo titulo={`Total em ${ano}`} valor={custos.total} detalhe={`${model.trocas.filter((t) => t.data.startsWith(String(ano))).length} trocas`} />
       </div>
 
-      <DoMes model={model} mes={mes} itens={doMes} total={totalMes} finance={finance} />
+      <DoMes model={model} mes={mes} itens={doMes} total={totalMes} finance={finance} onVirarTroca={(l) => setTroca({ de: l })} onVerTroca={setTroca} />
       <CustosPorMes custos={custos} ano={ano} setAno={setAno} mes={mes} setMes={setMes} mesesNoAno={mesesNoAno} />
-      <Trocas model={model} finance={finance} onNova={() => setTroca('nova')} onEditar={setTroca} onImportar={() => setImportar(true)} />
+      <Trocas model={model} onNova={() => setTroca('nova')} onEditar={setTroca} onImportar={() => setImportar(true)} />
 
-      {troca && <TrocaModal key={troca === 'nova' ? 'nova' : troca.id} model={model} troca={troca === 'nova' ? null : troca} finance={finance} onClose={() => setTroca(null)} />}
+      {troca && (
+        <TrocaModal
+          key={troca === 'nova' ? 'nova' : 'de' in troca ? `de-${troca.de.id}` : troca.id}
+          model={model}
+          troca={troca === 'nova' || 'de' in troca ? null : troca}
+          de={troca !== 'nova' && 'de' in troca ? troca.de : undefined}
+          finance={finance}
+          onClose={() => setTroca(null)}
+        />
+      )}
       {importar && <ImportarModal model={model} finance={finance} onClose={() => setImportar(false)} />}
     </div>
   )
@@ -402,12 +453,16 @@ function DoMes({
   itens,
   total,
   finance,
+  onVirarTroca,
+  onVerTroca,
 }: {
   model: Model
   mes: string
   itens: ReturnType<typeof lancamentosCarro>
   total: number
   finance: Finance
+  onVirarTroca: (l: Lancamento) => void
+  onVerTroca: (t: Troca) => void
 }) {
   const tipar = (l: (typeof itens)[number]['l'], v: string) => finance.actions.editarLancamentos([{ l, campos: { carro: v } }])
   // quanto foi para cada tipo no mês (barra empilhada + legenda)
@@ -440,7 +495,7 @@ function DoMes({
 
           <ul className="-mx-2">
             {itens.map(({ l, custo }) => (
-              <li key={l.id} className="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition hover:bg-soft/60">
+              <li key={l.id} className="group flex items-center gap-3 rounded-2xl px-2 py-2.5 transition hover:bg-soft/60">
                 <span
                   className="flex size-9 shrink-0 items-center justify-center rounded-xl"
                   style={{ background: `color-mix(in srgb, ${COR_CUSTO[custo]} 14%, transparent)`, color: COR_CUSTO[custo] }}
@@ -460,6 +515,7 @@ function DoMes({
                   </span>
                 </span>
                 <span className="shrink-0 text-sm font-semibold tabular-nums">{fmt(l.valor)}</span>
+                <NasTrocas model={model} l={l} onVirarTroca={onVirarTroca} onVerTroca={onVerTroca} />
               </li>
             ))}
           </ul>
@@ -469,6 +525,31 @@ function DoMes({
         Entram as categorias {cats.join(' e ') || 'Carro e Combustível'}. Também entra o que tem “carro” na descrição. O tipo é deduzido; toque nele para trocar.
       </p>
     </Card>
+  )
+}
+
+/** Botão para registrar o lançamento em "Trocas e manutenções" (ou abrir a troca já ligada). */
+function NasTrocas({ model, l, onVirarTroca, onVerTroca }: { model: Model; l: Lancamento; onVirarTroca: (l: Lancamento) => void; onVerTroca: (t: Troca) => void }) {
+  const ligada = trocaDoLancamento(model, l)
+  if (ligada)
+    return (
+      <button
+        type="button"
+        onClick={() => onVerTroca(ligada)}
+        title={`Nas trocas: ${ligada.item}`}
+        aria-label={`Abrir troca ${ligada.item}`}
+        className="shrink-0 rounded-md p-1 text-primary hover:bg-soft"
+      >
+        <Wrench size={14} />
+      </button>
+    )
+  if (!l.row) return <span className="w-[22px] shrink-0" aria-hidden />
+  return (
+    <span className="flex shrink-0 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+      <IconeBtn label={`Adicionar “${l.descricao}” às trocas e manutenções`} onClick={() => onVirarTroca(l)}>
+        <Plus size={14} />
+      </IconeBtn>
+    </span>
   )
 }
 
@@ -513,31 +594,61 @@ function TipoCusto({
 
 // ---------- trocas e manutenções ----------
 
-function Trocas({
-  model,
-  finance,
-  onNova,
-  onEditar,
-  onImportar,
-}: {
-  model: Model
-  finance: Finance
-  onNova: () => void
-  onEditar: (t: Troca) => void
-  onImportar: () => void
-}) {
+/** Ícone de cada categoria de troca (as desconhecidas ficam com a chave inglesa). */
+function IconeCategoria({ categoria, size = 16 }: { categoria: string; size?: number }) {
+  const c = categoria.toLowerCase()
+  const Icone = /[óo]leo/.test(c)
+    ? Droplet
+    : /pneu|roda/.test(c)
+      ? CircleDot
+      : /freio/.test(c)
+        ? Disc3
+        : /bateria/.test(c)
+          ? BatteryCharging
+          : /el[ée]tric|igni/.test(c)
+            ? Zap
+            : /arrefec|radiador/.test(c)
+              ? Thermometer
+              : /suspens/.test(c)
+                ? ArrowUpDown
+                : /combust/.test(c)
+                  ? Fuel
+                  : /pintur|lataria/.test(c)
+                    ? Paintbrush
+                    : /est[ée]tic|lavag/.test(c)
+                      ? Sparkles
+                      : /motor/.test(c)
+                        ? Cog
+                        : Wrench
+  return <Icone size={size} />
+}
+
+type Nivel = 'atrasada' | 'breve' | 'ok'
+const NIVEL: Record<Nivel, { label: string; chip: string; barra: string; icone: string }> = {
+  atrasada: { label: 'Atrasada', chip: 'bg-bad-soft text-bad', barra: 'var(--color-bad)', icone: 'bg-bad-soft text-bad' },
+  breve: { label: 'Em breve', chip: 'bg-warn-soft text-warn', barra: 'var(--color-warn)', icone: 'bg-warn-soft text-warn' },
+  ok: { label: 'Em dia', chip: 'bg-good-soft text-good', barra: 'var(--color-primary)', icone: 'bg-card text-muted' },
+}
+
+function Trocas({ model, onNova, onEditar, onImportar }: { model: Model; onNova: () => void; onEditar: (t: Troca) => void; onImportar: () => void }) {
   const [filtro, setFiltro] = useState('')
-  const [apagar, setApagar] = useState<string | null>(null)
+  const [todasProximas, setTodasProximas] = useState(false)
   const trocas = model.trocas
-  const categorias = [...new Set(trocas.map((t) => t.categoria))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  const ultimoKm = trocas.reduce((a, t) => Math.max(a, t.km ?? 0), 0) || null
+
+  // categorias com quantas trocas cada uma tem (para os filtros)
+  const categorias = useMemo(() => {
+    const n = new Map<string, number>()
+    for (const t of trocas) n.set(t.categoria, (n.get(t.categoria) ?? 0) + 1)
+    return [...n].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
+  }, [trocas])
   const visiveis = filtro ? trocas.filter((t) => t.categoria === filtro) : trocas
   const anos = [...new Set(visiveis.map((t) => t.data.slice(0, 4) || 'Sem data'))]
-  const ultimoKm = trocas.reduce((a, t) => Math.max(a, t.km ?? 0), 0) || null
 
   // próxima manutenção: só a da troca mais recente de cada item (uma troca nova substitui a anterior)
   const proximas = useMemo(() => {
     const vista = new Set<string>()
-    const out: { t: Troca; dias: number | null; faltaKm: number | null; nivel: 'atrasada' | 'breve' | 'ok' }[] = []
+    const out: { t: Troca; dias: number | null; faltaKm: number | null; nivel: Nivel; feito: number }[] = []
     for (const t of trocas) {
       const k = t.item.trim().toLowerCase()
       if (vista.has(k)) continue
@@ -545,167 +656,251 @@ function Trocas({
       if (!t.proxima_data && !t.proxima_km) continue
       const dias = t.proxima_data ? diasAte(t.proxima_data) : null
       const faltaKm = t.proxima_km && ultimoKm ? t.proxima_km - ultimoKm : null
-      const nivel = (dias ?? 1) < 0 || (faltaKm ?? 1) < 0 ? 'atrasada' : (dias ?? 999) <= 30 || (faltaKm ?? 9999) <= 1000 ? 'breve' : 'ok'
-      out.push({ t, dias, faltaKm, nivel })
+      const nivel: Nivel = (dias ?? 1) < 0 || (faltaKm ?? 1) < 0 ? 'atrasada' : (dias ?? 999) <= 30 || (faltaKm ?? 9999) <= 1000 ? 'breve' : 'ok'
+      // quanto do intervalo até a próxima já passou (pelo tempo ou pelos km, o que estiver mais perto)
+      const porData = dias !== null && t.data ? 1 - dias / Math.max(1, diasAte(t.proxima_data) - diasAte(t.data)) : 0
+      const porKm = faltaKm !== null && t.km && t.proxima_km! > t.km ? 1 - faltaKm / (t.proxima_km! - t.km) : 0
+      out.push({ t, dias, faltaKm, nivel, feito: Math.min(1, Math.max(0, porData, porKm)) })
     }
-    return out.sort((a, b) => (a.dias ?? 9999) - (b.dias ?? 9999))
+    const ordem = { atrasada: 0, breve: 1, ok: 2 }
+    return out.sort((a, b) => ordem[a.nivel] - ordem[b.nivel] || (a.dias ?? 9999) - (b.dias ?? 9999))
   }, [trocas, ultimoKm])
+  const proximasVisiveis = todasProximas ? proximas : proximas.slice(0, 4)
+  const pendentes = proximas.filter((p) => p.nivel !== 'ok').length
+
+  const anoAtual = hoje().slice(0, 4)
+  const gastoAno = trocas.filter((t) => t.data.startsWith(anoAtual)).reduce((a, t) => a + t.custo, 0)
 
   return (
     <Card>
-      <CardTitle
-        icon={<Wrench size={18} />}
-        extra={
-          <div className="flex items-center gap-1.5">
-            <Button variant="ghost" onClick={onImportar} title="Colar as linhas da planilha antiga">
-              <ClipboardPaste size={15} /> <span className="hidden sm:inline">Colar da planilha</span>
-            </Button>
+      <div className="mb-5 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+            <span className="text-muted">
+              <Wrench size={18} />
+            </span>
+            Trocas e manutenções
+          </h2>
+          {trocas.length > 0 && (
+            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+              <span>
+                {trocas.length} {trocas.length === 1 ? 'registro' : 'registros'}
+              </span>
+              {gastoAno > 0 && (
+                <>
+                  <span aria-hidden>·</span>
+                  <span className="tabular-nums">
+                    R$ {fmt(gastoAno)} em {anoAtual}
+                  </span>
+                </>
+              )}
+              {ultimoKm && (
+                <>
+                  <span aria-hidden>·</span>
+                  <span className="inline-flex items-center gap-1 tabular-nums" title="Maior quilometragem registrada">
+                    <Gauge size={12} /> {fmtKm(ultimoKm)}
+                  </span>
+                </>
+              )}
+            </p>
+          )}
+        </div>
+        {trocas.length > 0 && (
+          <div className="flex shrink-0 items-center gap-1">
+            <IconeBtn label="Colar da planilha antiga" onClick={onImportar} className="p-2">
+              <ClipboardPaste size={16} />
+            </IconeBtn>
             <Button variant="primary" onClick={onNova}>
               <Plus size={15} /> Registrar
             </Button>
           </div>
-        }
-      >
-        Trocas e manutenções
-      </CardTitle>
-
-      {proximas.length > 0 && (
-        <div className="mb-4 space-y-2">
-          {proximas.map(({ t, dias, faltaKm, nivel }) => (
-            <div
-              key={t.id}
-              className={cx(
-                'flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm',
-                nivel === 'atrasada' ? 'bg-bad-soft' : nivel === 'breve' ? 'bg-warn-soft' : 'bg-soft',
-              )}
-            >
-              <span className={cx('shrink-0', nivel === 'atrasada' ? 'text-bad' : nivel === 'breve' ? 'text-warn' : 'text-muted')}>
-                {nivel === 'ok' ? <CalendarClock size={17} /> : <AlertTriangle size={17} />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">Próxima troca: {t.item}</span>
-                <span className="block text-xs text-muted">
-                  {t.proxima_data && (
-                    <>
-                      {anoCompleto(t.proxima_data)} ·{' '}
-                      {dias! < 0 ? `atrasada há ${-dias!} dias` : dias === 0 ? 'hoje' : `em ${dias} ${dias === 1 ? 'dia' : 'dias'}`}
-                    </>
-                  )}
-                  {t.proxima_data && t.proxima_km ? ' · ' : ''}
-                  {t.proxima_km && (
-                    <>
-                      aos {fmtKm(t.proxima_km)}
-                      {faltaKm !== null && (faltaKm < 0 ? ` (passou ${fmtKm(-faltaKm)})` : ` (faltam ${fmtKm(faltaKm)})`)}
-                    </>
-                  )}
-                </span>
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {trocas.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-1.5">
-          {['', ...categorias].map((c) => (
-            <button
-              key={c || 'todas'}
-              type="button"
-              onClick={() => setFiltro(c)}
-              className={cx(
-                'rounded-full px-2.5 py-1 text-xs font-semibold transition',
-                filtro === c ? 'bg-primary text-white' : 'bg-soft text-muted hover:text-ink',
-              )}
-            >
-              {c || 'Todas'}
-            </button>
-          ))}
-          {ultimoKm && (
-            <span className="ml-auto flex items-center gap-1 text-xs text-muted" title="Maior quilometragem registrada nas trocas">
-              <Gauge size={13} /> {fmtKm(ultimoKm)}
-            </span>
-          )}
-        </div>
-      )}
+        )}
+      </div>
 
       {trocas.length === 0 ? (
-        <div className="rounded-2xl bg-soft px-4 py-8 text-center">
-          <p className="text-sm font-medium text-ink">Nenhuma troca registrada</p>
-          <p className="mt-1 text-xs text-muted">Registre o que trocou no carro, ou cole as linhas da sua planilha “Trocas Carro”.</p>
+        <div className="flex flex-col items-center rounded-2xl border border-dashed border-line px-4 py-10 text-center">
+          <span className="flex size-11 items-center justify-center rounded-2xl bg-soft text-muted" aria-hidden>
+            <Wrench size={20} />
+          </span>
+          <p className="mt-3 text-sm font-semibold text-ink">Nenhuma troca registrada</p>
+          <p className="mt-1 max-w-xs text-xs text-muted">Registre o que foi trocado no carro para acompanhar custos e lembrar da próxima manutenção.</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <Button variant="primary" onClick={onNova}>
+              <Plus size={15} /> Registrar troca
+            </Button>
+            <Button variant="secondary" onClick={onImportar}>
+              <ClipboardPaste size={15} /> Colar da planilha
+            </Button>
+          </div>
         </div>
       ) : (
-        // a lista rola dentro do card (o ano fica preso no topo enquanto rola)
-        <div className="scroll-thin -mr-2 max-h-[26rem] overflow-y-auto overscroll-contain pr-2">
-        {anos.map((a) => (
-          <div key={a}>
-            <div className="sticky top-0 z-10 bg-card px-1 pt-2 pb-1 text-[11px] font-semibold text-faint uppercase">{a}</div>
-            <ul className="divide-y divide-line">
-              {visiveis
-                .filter((t) => (t.data.slice(0, 4) || 'Sem data') === a)
-                .map((t) => (
-                  <li key={t.id} className="group flex items-start gap-3 py-2.5">
-                    <span className="w-10 shrink-0 pt-0.5 text-xs text-faint tabular-nums">{t.data ? dataCurta(t.data) : '—'}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span className="text-sm font-medium">{t.item}</span>
-                        <span className="rounded-full bg-soft px-2 py-0.5 text-[11px] text-muted">{t.categoria}</span>
-                      </span>
-                      {(t.observacao || t.km) && (
-                        <span className="mt-0.5 block text-xs text-muted">
-                          {t.km ? fmtKm(t.km) : ''}
-                          {t.km && t.observacao ? ' · ' : ''}
-                          {t.observacao}
+        <>
+          {proximas.length > 0 && (
+            <section className="mb-6" aria-labelledby="trocas-proximas">
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <h3 id="trocas-proximas" className="text-xs font-semibold text-muted">
+                  Próximas manutenções
+                </h3>
+                {pendentes > 0 && (
+                  <span className="rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-semibold text-warn">
+                    {pendentes} {pendentes === 1 ? 'pede atenção' : 'pedem atenção'}
+                  </span>
+                )}
+              </div>
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {proximasVisiveis.map(({ t, dias, faltaKm, nivel, feito }) => (
+                  <li key={t.id}>
+                    <button
+                      type="button"
+                      onClick={() => onEditar(t)}
+                      className="flex w-full flex-col gap-2.5 rounded-2xl bg-soft p-3 text-left transition outline-none hover:bg-soft/70 hover:ring-1 hover:ring-line focus-visible:ring-2 focus-visible:ring-primary/30"
+                    >
+                      <span className="flex w-full items-center gap-2.5">
+                        <span className={cx('flex size-8 shrink-0 items-center justify-center rounded-xl', NIVEL[nivel].icone)} aria-hidden>
+                          <IconeCategoria categoria={t.categoria} size={15} />
                         </span>
-                      )}
-                    </span>
-                    {apagar === t.id ? (
-                      <span className="flex shrink-0 items-center gap-1">
-                        <Button variant="danger" className="px-2 py-1 text-xs" disabled={finance.busy} onClick={() => void finance.actions.excluirTroca(t.row)}>
-                          Excluir
-                        </Button>
-                        <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => setApagar(null)}>
-                          Não
-                        </Button>
-                      </span>
-                    ) : (
-                      <>
-                        <span className="shrink-0 text-right text-sm font-semibold tabular-nums">{t.custo ? fmt(t.custo) : <span className="text-faint">–</span>}</span>
-                        <span className="flex shrink-0 gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
-                          <IconeBtn label={`Editar ${t.item}`} onClick={() => onEditar(t)}>
-                            <Pencil size={14} />
-                          </IconeBtn>
-                          <IconeBtn label={`Excluir ${t.item}`} onClick={() => setApagar(t.id)}>
-                            <Trash2 size={14} />
-                          </IconeBtn>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold text-ink">{t.item}</span>
+                          <span className="block truncate text-xs text-muted">
+                            {[
+                              t.proxima_data &&
+                                `${anoCompleto(t.proxima_data)} · ${dias! < 0 ? `há ${-dias!} ${dias === -1 ? 'dia' : 'dias'}` : dias === 0 ? 'hoje' : `em ${dias} ${dias === 1 ? 'dia' : 'dias'}`}`,
+                              t.proxima_km &&
+                                `${fmtKm(t.proxima_km)}${faltaKm !== null ? (faltaKm < 0 ? ` (passou ${fmtKm(-faltaKm)})` : ` (faltam ${fmtKm(faltaKm)})`) : ''}`,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </span>
                         </span>
-                      </>
-                    )}
+                        <span className={cx('shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold', NIVEL[nivel].chip)}>{NIVEL[nivel].label}</span>
+                      </span>
+                      <span className="block h-1 w-full overflow-hidden rounded-full bg-line" aria-hidden>
+                        <span className="block h-full rounded-full" style={{ width: `${Math.max(4, feito * 100)}%`, background: NIVEL[nivel].barra }} />
+                      </span>
+                    </button>
                   </li>
                 ))}
-            </ul>
-          </div>
-        ))}
-        </div>
+              </ul>
+              {proximas.length > 4 && (
+                <button
+                  type="button"
+                  onClick={() => setTodasProximas(!todasProximas)}
+                  aria-expanded={todasProximas}
+                  className="mt-2 flex items-center gap-1 text-xs font-semibold text-muted hover:text-ink"
+                >
+                  <ChevronDown size={14} className={cx('transition', todasProximas && 'rotate-180')} />
+                  {todasProximas ? 'Mostrar menos' : `Ver todas (${proximas.length})`}
+                </button>
+              )}
+            </section>
+          )}
+
+          <section aria-labelledby="trocas-historico">
+            <h3 id="trocas-historico" className="mb-2.5 text-xs font-semibold text-muted">
+              Histórico
+            </h3>
+            {categorias.length > 1 && (
+              <div className="scroll-thin -mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Filtrar por categoria">
+                {[['', trocas.length] as const, ...categorias].map(([c, n]) => (
+                  <button
+                    key={c || 'todas'}
+                    type="button"
+                    onClick={() => setFiltro(c)}
+                    aria-pressed={filtro === c}
+                    className={cx(
+                      'flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition',
+                      filtro === c ? 'border-primary bg-primary-soft text-primary' : 'border-line text-muted hover:bg-soft hover:text-ink',
+                    )}
+                  >
+                    {c || 'Todas'}
+                    <span className={cx('tabular-nums', filtro === c ? 'text-primary/70' : 'text-faint')}>{n}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* a lista rola dentro do card (o ano fica preso no topo enquanto rola) */}
+            <div className="scroll-thin -mr-2 max-h-[28rem] overflow-y-auto overscroll-contain pr-2">
+              {anos.map((a) => {
+                const doAno = visiveis.filter((t) => (t.data.slice(0, 4) || 'Sem data') === a)
+                const total = doAno.reduce((s, t) => s + t.custo, 0)
+                return (
+                  <div key={a}>
+                    <div className="sticky top-0 z-10 flex items-baseline justify-between border-b border-line bg-card pt-3 pb-1.5 text-xs">
+                      <span className="font-semibold text-ink">{a}</span>
+                      {total > 0 && <span className="text-muted tabular-nums">R$ {fmt(total)}</span>}
+                    </div>
+                    <ul>
+                      {doAno.map((t) => (
+                        <li key={t.id}>
+                          <button
+                            type="button"
+                            onClick={() => onEditar(t)}
+                            className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 py-2.5 text-left transition outline-none hover:bg-soft focus-visible:bg-soft"
+                          >
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-soft text-muted" aria-hidden>
+                              <IconeCategoria categoria={t.categoria} />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center gap-1.5">
+                                <span className="truncate text-sm font-medium text-ink">{t.item}</span>
+                                {t.lancamento_id && (
+                                  <span className="shrink-0 text-faint" title="Ligada a um lançamento">
+                                    <Link2 size={13} aria-label="Ligada a um lançamento" />
+                                  </span>
+                                )}
+                              </span>
+                              <span className="block truncate text-xs text-muted">
+                                {[t.data ? dataCurta(t.data) : 'Sem data', t.categoria, t.km && fmtKm(t.km), t.observacao].filter(Boolean).join(' · ')}
+                              </span>
+                            </span>
+                            <span className="shrink-0 text-right text-sm font-semibold tabular-nums">{t.custo ? fmt(t.custo) : <span className="text-faint">—</span>}</span>
+                            <ChevronRight size={15} className="shrink-0 text-faint" aria-hidden />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+        </>
       )}
     </Card>
   )
 }
 
-function TrocaModal({ model, troca, finance, onClose }: { model: Model; troca: Troca | null; finance: Finance; onClose: () => void }) {
+function TrocaModal({
+  model,
+  troca,
+  de,
+  finance,
+  onClose,
+}: {
+  model: Model
+  troca: Troca | null
+  /** lançamento já feito que vira troca (preenche o formulário e liga os dois) */
+  de?: Lancamento
+  finance: Finance
+  onClose: () => void
+}) {
+  const custoDe = de ? custoDoLancamento(model, de) : 0
   const [f, setF] = useState({
-    data: troca?.data || hoje(),
-    item: troca?.item ?? '',
-    categoria: troca?.categoria ?? '',
+    data: troca?.data || de?.data || hoje(),
+    item: troca?.item ?? de?.descricao.trim() ?? '',
+    categoria: troca?.categoria ?? (de ? categoriaSugerida(de.descricao, custoCarro(de) ?? 'Outros') : ''),
     observacao: troca?.observacao ?? '',
     km: troca?.km ? String(troca.km) : '',
     proxima_data: troca?.proxima_data ?? '',
     proxima_km: troca?.proxima_km ? String(troca.proxima_km) : '',
-    custo: troca?.custo ? fmt(troca.custo) : '',
+    custo: troca?.custo ? fmt(troca.custo) : custoDe ? fmt(custoDe) : '',
   })
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }))
   const [err, setErr] = useState<string | null>(null)
+  const [apagar, setApagar] = useState(false)
   // lançar o custo também como gasto (só se ainda não estiver ligado a um lançamento)
-  const podeLancar = !troca?.lancamento_id
+  const podeLancar = !troca?.lancamento_id && !de
   const [lancar, setLancar] = useState(false)
   const catCarro = model.categorias.find((c) => /^carro$/i.test(c.nome))?.nome ?? model.categorias.find((c) => ehCategoriaCarro(c.nome))?.nome
   const [categoria, setCategoria] = useState(catCarro ?? model.categorias[0]?.nome ?? '')
@@ -739,7 +934,7 @@ function TrocaModal({ model, troca, finance, onClose }: { model: Model; troca: T
       proxima_data: f.proxima_data,
       proxima_km: lerKm(f.proxima_km) ?? '',
       custo: custo || '',
-      lancamento_id: troca?.lancamento_id ?? '',
+      lancamento_id: troca?.lancamento_id || de?.id || '',
     }
     const lanc =
       lancar && podeLancar
@@ -751,6 +946,12 @@ function TrocaModal({ model, troca, finance, onClose }: { model: Model; troca: T
   return (
     <Modal onClose={onClose} onSubmit={salvar} titulo={troca ? 'Editar troca' : 'Registrar troca'}>
       <div className="space-y-3">
+        {de && (
+          <p className="rounded-2xl bg-primary-soft/40 px-3 py-2 text-xs text-muted">
+            A partir do lançamento <b className="text-ink">{de.descricao}</b> ({fmt(de.valor)}
+            {de.tipo === 'parcela' ? ' por parcela' : ''}). Os dois ficam ligados; o gasto não é lançado de novo.
+          </p>
+        )}
         <Field label="O que foi trocado">
           <input autoFocus className={inputCls} list="troca-itens" value={f.item} onChange={(e) => set('item')(e.target.value)} placeholder="Ex.: Óleo, Pneus dianteiros" />
           <datalist id="troca-itens">
@@ -842,7 +1043,31 @@ function TrocaModal({ model, troca, finance, onClose }: { model: Model; troca: T
         )}
 
         {err && <p className="text-sm text-bad">{err}</p>}
-        <div className="sheet-footer flex justify-end gap-2 pt-1">
+        <div className="sheet-footer flex items-center gap-2 pt-1">
+          {troca &&
+            (apagar ? (
+              <span className="flex items-center gap-1.5 text-sm">
+                <span className="text-muted">Excluir?</span>
+                <Button
+                  variant="danger"
+                  className="px-2.5 py-1.5"
+                  disabled={finance.busy}
+                  onClick={async () => {
+                    if (await finance.actions.excluirTroca(troca.row)) onClose()
+                  }}
+                >
+                  Sim
+                </Button>
+                <Button variant="ghost" className="px-2.5 py-1.5" onClick={() => setApagar(false)}>
+                  Não
+                </Button>
+              </span>
+            ) : (
+              <Button variant="ghost" className="text-bad hover:bg-bad-soft hover:text-bad" onClick={() => setApagar(true)}>
+                <Trash2 size={15} /> Excluir
+              </Button>
+            ))}
+          <span className="flex-1" />
           <Button variant="ghost" onClick={onClose}>
             Cancelar
           </Button>
@@ -996,9 +1221,9 @@ function Modal({ titulo, children, onClose, onSubmit }: { titulo: string; childr
   )
 }
 
-function IconeBtn({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+function IconeBtn({ label, onClick, children, className }: { label: string; onClick: () => void; children: ReactNode; className?: string }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} title={label} className="rounded-md p-1 text-muted hover:bg-soft hover:text-ink">
+    <button type="button" onClick={onClick} aria-label={label} title={label} className={cx('rounded-md p-1 text-muted hover:bg-soft hover:text-ink', className)}>
       {children}
     </button>
   )
