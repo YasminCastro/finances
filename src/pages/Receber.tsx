@@ -7,14 +7,14 @@ import { Dropdown } from '../components/Dropdown'
 import { MoneyInput } from '../components/MoneyInput'
 import { DatePicker, MonthPicker } from '../components/pickers'
 import { pessoasConhecidas } from '../components/CobrancaFields'
-import { addMeses, dataCurta, difMeses, fmt, hoje, mesCurto, receberItens, valorDoRodizio, vezDoRodizio } from '../lib/finance'
+import { addMeses, dataCurta, difMeses, fmt, hoje, inicioAtraso, mesCobranca, mesCurto, receberItens, valorDoRodizio, vezDoRodizio } from '../lib/finance'
 import { num } from '../lib/model'
 import type { Model, Receber as ItemReceber, Rodizio } from '../lib/model'
 import type { Finance } from '../lib/store'
 
 const somar = (xs: ItemReceber[]) => xs.reduce((a, r) => a + r.valor, 0)
 /** Mês em que o dinheiro entrou (data do recebimento; sem data, o mês do item). */
-const mesRecebido = (r: ItemReceber) => (r.recebido_em ? r.recebido_em.slice(0, 7) : r.mes_ref)
+const mesRecebido = (r: ItemReceber) => (r.recebido_em ? r.recebido_em.slice(0, 7) : mesCobranca(r))
 
 export function Receber({ model, mes, finance }: { model: Model; mes: string; finance: Finance }) {
   const [rodizio, setRodizio] = useState<Rodizio | 'novo' | null>(null)
@@ -25,19 +25,22 @@ export function Receber({ model, mes, finance }: { model: Model; mes: string; fi
 
   const itens = useMemo(() => receberItens(model), [model])
   const pendentes = itens.filter((r) => !r.recebido)
-  const doMes = pendentes.filter((r) => r.mes_ref === mes)
+  const doMes = pendentes.filter((r) => mesCobranca(r) === mes)
   const recebidosMes = itens.filter((r) => r.recebido && mesRecebido(r) === mes)
 
-  // "Até o mês": o que vence no mês selecionado + o que ficou para trás; "Tudo": inclui as parcelas dos próximos meses
-  const visiveis = visao === 'mes' ? pendentes.filter((r) => r.mes_ref <= mes) : pendentes
+  // "Até o mês": o que vence no mês selecionado + o que já está atrasado de verdade (o mês dele já passou);
+  // num mês futuro, o que ainda está no prazo fica no próprio mês. "Tudo": inclui as parcelas dos próximos meses
+  const atraso = inicioAtraso(mes)
+  const visiveis = visao === 'mes' ? pendentes.filter((r) => mesCobranca(r) === mes || mesCobranca(r) < atraso) : pendentes
   const pessoas = useMemo(() => {
     const m = new Map<string, ItemReceber[]>()
     for (const r of visiveis) m.set(r.pessoa, [...(m.get(r.pessoa) ?? []), r])
     return [...m.entries()]
-      .map(([pessoa, xs]) => ({ pessoa, itens: xs.sort((a, b) => a.mes_ref.localeCompare(b.mes_ref)), total: somar(xs) }))
+      .map(([pessoa, xs]) => ({ pessoa, itens: xs.sort((a, b) => mesCobranca(a).localeCompare(mesCobranca(b))), total: somar(xs) }))
       .sort((a, b) => b.total - a.total)
   }, [visiveis])
-  const futuros = pendentes.filter((r) => r.mes_ref > mes)
+  // o que ficou fora de "Até o mês": próximos meses e, num mês futuro, o que ainda está no prazo
+  const futuros = pendentes.filter((r) => !(mesCobranca(r) === mes || mesCobranca(r) < atraso))
 
   const recebidos = itens
     .filter((r) => r.recebido)
@@ -87,7 +90,7 @@ export function Receber({ model, mes, finance }: { model: Model; mes: string; fi
               <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1" role="tablist">
                 {(
                   [
-                    ['mes', `Até ${mesCurto(mes)}`],
+                    ['mes', atraso < mes ? mesCurto(mes) : `Até ${mesCurto(mes)}`],
                     ['tudo', 'Tudo'],
                   ] as const
                 ).map(([id, label]) => (
@@ -103,7 +106,7 @@ export function Receber({ model, mes, finance }: { model: Model; mes: string; fi
                   </button>
                 ))}
               </div>
-              {visao === 'mes' && futuros.length > 0 && <span className="text-xs text-muted">+ R$ {fmt(somar(futuros))} nos próximos meses</span>}
+              {visao === 'mes' && futuros.length > 0 && <span className="text-xs text-muted">+ R$ {fmt(somar(futuros))} {atraso < mes ? 'em outros meses' : 'nos próximos meses'}</span>}
             </div>
             {pessoas.length === 0 ? (
               <div className="rounded-2xl bg-soft px-4 py-8 text-center">
@@ -148,7 +151,7 @@ export function Receber({ model, mes, finance }: { model: Model; mes: string; fi
                           <b className="font-medium">{r.pessoa}</b> <span className="text-muted">· {r.descricao}</span>
                         </span>
                         <span className="text-xs text-faint">
-                          {mesCurto(r.mes_ref)}
+                          {mesCurto(mesCobranca(r))}
                           {r.recebido_em && ` · recebido ${dataCurta(r.recebido_em)}`}
                         </span>
                       </span>
@@ -519,19 +522,21 @@ function RodizioModal({ alvo, model, mes, finance, onClose }: { alvo: Rodizio | 
 
 /** Tabela pessoa × mês do que falta receber (atrasados numa coluna própria). */
 function PorMes({ pendentes, mes }: { pendentes: ItemReceber[]; mes: string }) {
-  const ultimo = pendentes.reduce((a, r) => (r.mes_ref > a ? r.mes_ref : a), mes)
-  const n = Math.min(12, 1 + difMeses(mes, ultimo))
-  const meses = Array.from({ length: n }, (_, k) => addMeses(mes, k))
-  const temAtraso = pendentes.some((r) => r.mes_ref < mes)
-  const depois = pendentes.some((r) => r.mes_ref > meses[meses.length - 1])
+  // num mês futuro, a tabela começa no mês atual: o que ainda está no prazo não vira "Atrasado"
+  const inicio = inicioAtraso(mes)
+  const ultimo = pendentes.reduce((a, r) => (mesCobranca(r) > a ? mesCobranca(r) : a), mes)
+  const n = Math.min(12, 1 + difMeses(inicio, ultimo))
+  const meses = Array.from({ length: n }, (_, k) => addMeses(inicio, k))
+  const temAtraso = pendentes.some((r) => mesCobranca(r) < inicio)
+  const depois = pendentes.some((r) => mesCobranca(r) > meses[meses.length - 1])
   const pessoas = [...new Set(pendentes.map((r) => r.pessoa))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
   if (!pessoas.length || (meses.length === 1 && !temAtraso)) return null
 
   const cel = (pessoa: string | null, f: (r: ItemReceber) => boolean) => somar(pendentes.filter((r) => (pessoa === null || r.pessoa === pessoa) && f(r)))
   const colunas: { id: string; label: string; f: (r: ItemReceber) => boolean; tom?: string }[] = [
-    ...(temAtraso ? [{ id: 'atraso', label: 'Atrasado', f: (r: ItemReceber) => r.mes_ref < mes, tom: 'text-warn' }] : []),
-    ...meses.map((m) => ({ id: m, label: mesCurto(m), f: (r: ItemReceber) => r.mes_ref === m, tom: m === mes ? 'text-primary' : undefined })),
-    ...(depois ? [{ id: 'depois', label: 'Depois', f: (r: ItemReceber) => r.mes_ref > meses[meses.length - 1] }] : []),
+    ...(temAtraso ? [{ id: 'atraso', label: 'Atrasado', f: (r: ItemReceber) => mesCobranca(r) < inicio, tom: 'text-warn' }] : []),
+    ...meses.map((m) => ({ id: m, label: mesCurto(m), f: (r: ItemReceber) => mesCobranca(r) === m, tom: m === mes ? 'text-primary' : undefined })),
+    ...(depois ? [{ id: 'depois', label: 'Depois', f: (r: ItemReceber) => mesCobranca(r) > meses[meses.length - 1] }] : []),
   ]
   const valor = (v: number) => (v === 0 ? <span className="text-faint">–</span> : fmt(v))
 
@@ -603,7 +608,7 @@ function Pessoa({
   const [confirmar, setConfirmar] = useState<string | null>(null)
   const [editando, setEditando] = useState(false)
   const [nome, setNome] = useState(pessoa)
-  const meses = [...new Set(itens.map((r) => r.mes_ref))]
+  const meses = [...new Set(itens.map((r) => mesCobranca(r)))]
 
   const renomear = async (e?: FormEvent) => {
     e?.preventDefault()
@@ -615,7 +620,8 @@ function Pessoa({
     setNome(pessoa)
     setEditando(false)
   }
-  const atrasados = itens.filter((r) => r.mes_ref < mes).length
+  const atraso = inicioAtraso(mes)
+  const atrasados = itens.filter((r) => mesCobranca(r) < atraso).length
 
   return (
     <section className="rounded-2xl border border-line">
@@ -683,13 +689,13 @@ function Pessoa({
         <div className="border-t border-line px-3 pt-1 pb-2">
           {meses.map((m) => (
             <div key={m}>
-              <div className={cx('px-1 pt-2 pb-1 text-[11px] font-semibold uppercase', m < mes ? 'text-warn' : m === mes ? 'text-primary' : 'text-faint')}>
+              <div className={cx('px-1 pt-2 pb-1 text-[11px] font-semibold uppercase', m < atraso ? 'text-warn' : m === mes ? 'text-primary' : 'text-faint')}>
                 {mesCurto(m)}
-                {m < mes ? ' · atrasado' : m === mes ? ' · este mês' : ''}
+                {m < atraso ? ' · atrasado' : m === mes ? ' · este mês' : ''}
               </div>
               <ul>
                 {itens
-                  .filter((r) => r.mes_ref === m)
+                  .filter((r) => mesCobranca(r) === m)
                   .map((r) => (
                     <li key={r.id} className="group flex items-center gap-2 rounded-lg px-1 py-1.5 hover:bg-soft/70">
                       <span className="min-w-0 flex-1 truncate text-sm">

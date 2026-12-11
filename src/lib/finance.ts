@@ -620,6 +620,26 @@ export function receberItens(model: Model): Receber[] {
   return [...model.receber, ...projetados]
 }
 
+/**
+ * Mês em que a pessoa te paga: o da data de cobrança quando cai depois do mês do lançamento
+ * (ex.: compra de dez. na fatura que vence 10/01 → cobra em jan.); senão, o mês de referência.
+ * Só para exibir/cobrar: os limites seguem usando `mes_ref` (o mês do gasto).
+ */
+export function mesCobranca(r: Receber): string {
+  const m = r.data.slice(0, 7)
+  return /^\d{4}-\d{2}$/.test(m) && m > r.mes_ref ? m : r.mes_ref
+}
+
+/**
+ * Até onde uma cobrança pendente conta como atrasada vendo o mês `mes`: o que é de antes deste mês
+ * de verdade (hoje), nunca de antes de um mês futuro só por estar navegando nele.
+ * Ex.: hoje em dez., olhando jan.: a cobrança de dez. ainda está no prazo, não atrasada.
+ */
+export function inicioAtraso(mes: string): string {
+  const atual = hoje().slice(0, 7)
+  return mes < atual ? mes : atual
+}
+
 /** Quanto dos seus gastos do mês outras pessoas vão te devolver, por tipo (para os limites contarem só a sua parte). */
 export function reembolsoDoMes(model: Model, mes: string): { fixo: number; gasto: number; parcela: number; total: number } {
   const out = { fixo: 0, gasto: 0, parcela: 0, total: 0 }

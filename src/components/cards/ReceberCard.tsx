@@ -1,5 +1,5 @@
 import { Check, HandCoins } from 'lucide-react'
-import { addMeses, brl, fmt, mesCurto, receberItens } from '../../lib/finance'
+import { addMeses, brl, fmt, inicioAtraso, mesCobranca, mesCurto, receberItens } from '../../lib/finance'
 import type { Model, Receber } from '../../lib/model'
 import { Card, Money, cx } from '../kit'
 
@@ -7,12 +7,12 @@ const soma = (xs: Receber[]) => xs.reduce((a, r) => a + r.valor, 0)
 
 export function ReceberCard({ model, mes, onToggle, busy }: { model: Model; mes: string; onToggle: (r: Receber) => void; busy: boolean }) {
   const todos = receberItens(model)
-  const doMes = todos.filter((r) => r.mes_ref === mes)
+  const doMes = todos.filter((r) => mesCobranca(r) === mes)
   const pendentes = doMes.filter((r) => !r.recebido)
   const falta = soma(pendentes)
   const totalMes = soma(doMes)
   const recebido = totalMes - falta
-  const atrasado = soma(todos.filter((r) => !r.recebido && r.mes_ref < mes))
+  const atrasado = soma(todos.filter((r) => !r.recebido && mesCobranca(r) < inicioAtraso(mes)))
 
   // por pessoa: quem ainda deve vem primeiro, depois quem já pagou tudo
   const porPessoa = new Map<string, Receber[]>()
@@ -29,7 +29,7 @@ export function ReceberCard({ model, mes, onToggle, busy }: { model: Model; mes:
   const proximos = [1, 2, 3]
     .map((k) => addMeses(mes, k))
     .map((m) => {
-      const itens = todos.filter((r) => r.mes_ref === m && !r.recebido)
+      const itens = todos.filter((r) => mesCobranca(r) === m && !r.recebido)
       return { mes: m, valor: soma(itens), pessoas: new Set(itens.map((r) => r.pessoa)).size }
     })
   const temProximos = proximos.some((p) => p.valor !== 0)

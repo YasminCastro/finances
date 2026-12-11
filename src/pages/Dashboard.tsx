@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Dropdown } from '../components/Dropdown'
 import { SemanasCard, faixaCurta } from '../components/cards/SemanasCard'
 import { Card, CardTitle, Empty, Money, cx } from '../components/kit'
-import { addMeses, brl, corDoDestino, dataCurta, faixasSemanas, fmt, investimentosResumo, lancamentosEntre, mesAtual, mesCurto, resumoMes, semanasDoMes } from '../lib/finance'
+import { addMeses, brl, salarioFixo, corDoDestino, dataCurta, faixasSemanas, fmt, investimentosResumo, lancamentosEntre, mesAtual, mesCurto, resumoMes, semanasDoMes } from '../lib/finance'
 import { chaveParcela, corCategoria } from '../lib/model'
 import type { Lancamento, Model, Tipo } from '../lib/model'
 import { ordemAlfabetica } from '../lib/cores'
@@ -271,6 +271,13 @@ export function Dashboard({ model, mes: ref, setMes: setRef }: { model: Model; m
           selecionada={f.categoria}
           onSelecionar={(c) => setF({ ...f, categoria: f.categoria === c ? '' : c })}
         />
+        <SaidasPorMes
+          dados={(periodo === 'mes' ? Array.from({ length: 12 }, (_, k) => addMeses(ref, k - 11)) : meses).map(dados)}
+          selecionados={meses}
+          hojeMes={hojeMes}
+          filtrando={filtrando}
+          model={model}
+        />
         <Estabelecimentos
           itens={estabelecimentos}
           total={saidas}
@@ -428,6 +435,90 @@ function Fluxo({ dados, selecionados, hojeMes, filtrando }: { dados: DadosMes[];
         })}
       </div>
       <p className="mt-2 text-[11px] text-muted">Toque (ou passe o mouse) num mês para ver o detalhe. Meses futuros aparecem mais claros (previsão).</p>
+    </Card>
+  )
+}
+
+/** Só as saídas, mês a mês, com o valor de cada mês e uma linha no salário médio mensal dos meses mostrados. */
+function SaidasPorMes({
+  dados,
+  selecionados,
+  hojeMes,
+  filtrando,
+  model,
+}: {
+  dados: DadosMes[]
+  selecionados: string[]
+  hojeMes: string
+  filtrando: boolean
+  model: Model
+}) {
+  const salarios = dados.map((d) => salarioFixo(model, d.mes)).filter((v) => v > 0)
+  const media = salarios.length ? salarios.reduce((a, v) => a + v, 0) / salarios.length : 0
+  const max = Math.max(...dados.map((d) => d.saidas), media, 1)
+  const muitos = dados.length > 8
+  const curto = (v: number) => Math.round(v).toLocaleString('pt-BR')
+  return (
+    <Card className="flex flex-col lg:col-span-3">
+      <CardTitle
+        extra={
+          media > 0 && (
+            <span className="flex items-center gap-1.5 text-xs text-muted tabular-nums">
+              <span className="w-4 border-t-2 border-dashed border-muted" aria-hidden />
+              salário médio {brl(media)}
+            </span>
+          )
+        }
+      >
+        Saídas por mês{filtrando ? ' (filtradas)' : ''}
+      </CardTitle>
+      <div className="relative flex h-56 gap-[2px] sm:gap-2">
+        <div className="pointer-events-none absolute inset-x-0 bottom-7 h-px bg-line" aria-hidden />
+        {media > 0 && (
+          <div
+            className="pointer-events-none absolute inset-x-0 z-[1] border-t-2 border-dashed border-muted/60"
+            style={{ bottom: `calc(28px + (100% - 28px - 20px) * ${media / max})` }}
+            aria-hidden
+          />
+        )}
+        {dados.map((d, k) => {
+          const sel = selecionados.length === 1 && selecionados[0] === d.mes
+          const futuro = d.mes > hojeMes
+          const antes = k > 0 ? dados[k - 1].saidas : 0
+          const dif = antes > 0 ? (d.saidas - antes) / antes : null
+          return (
+            <div
+              key={d.mes}
+              className={cx('group flex min-w-0 flex-1 flex-col rounded-xl px-0.5', sel ? 'bg-primary-soft/70' : 'hover:bg-soft/70')}
+              title={`${mesCurto(d.mes)}${futuro ? ' (previsão)' : ''}\nSaídas ${brl(d.saidas)}${media > 0 ? ` (${Math.round((d.saidas / media) * 100)}% do salário médio)` : ''}${dif !== null ? ` (${dif > 0 ? '+' : '−'}${Math.abs(Math.round(dif * 100))}% vs mês anterior)` : ''}\n  Fixos ${brl(d.porTipo.fixo)}\n  Parcelas ${brl(d.porTipo.parcela)}\n  Gastos ${brl(d.porTipo.gasto)}`}
+            >
+              <div className={cx('relative mt-5 flex flex-1 items-end justify-center', futuro && 'opacity-45')}>
+                {d.saidas > 0 && (
+                  <span
+                    className={cx(
+                      'absolute inset-x-[-8px] text-center text-[10px] font-semibold whitespace-nowrap text-ink tabular-nums sm:text-[11px]',
+                      muitos && !sel && 'max-sm:opacity-0 max-sm:group-hover:opacity-100',
+                    )}
+                    style={{ bottom: `calc(${(d.saidas / max) * 100}% + 3px)` }}
+                  >
+                    {curto(d.saidas)}
+                  </span>
+                )}
+                <div
+                  className={cx('w-full max-w-10 rounded-t', sel ? 'bg-primary' : 'bg-primary/80 group-hover:bg-primary')}
+                  style={{ height: `${d.saidas > 0 ? Math.max(1, (d.saidas / max) * 100) : 0}%` }}
+                />
+              </div>
+              <div className={cx('flex h-7 items-center justify-center text-[10px] whitespace-nowrap sm:text-[11px]', sel ? 'font-bold text-primary' : 'text-muted')}>
+                {mesCurto(d.mes, !muitos)}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <p className="mt-2 text-[11px] text-muted">
+        Quanto saiu em cada mês (fixos, parcelas e gastos). A linha tracejada é o salário médio por mês nesses meses (média das entradas fixas): barra acima dela = mês em que saiu mais do que o salário. Meses futuros aparecem mais claros (previsão).
+      </p>
     </Card>
   )
 }
