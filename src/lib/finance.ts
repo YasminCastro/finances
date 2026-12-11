@@ -638,6 +638,30 @@ export function cobrancasPorLancamento(model: Model) {
   return m
 }
 
+/**
+ * Quanto de cada lançamento outras pessoas vão te devolver: as cobranças ligadas a ele
+ * e, nos fixos em rodízio, a vez de quem paga no mês. Abatimentos (negativos) não contam.
+ */
+export function deOutrasPessoas(model: Model): (l: Lancamento) => number {
+  const porLanc = new Map<string, number>()
+  /** `série do fixo|mês` → valor da vez no rodízio */
+  const porSerie = new Map<string, number>()
+  const rodizios = new Map(model.rodizios.map((r) => [`rodizio:${r.id}`, r]))
+  const soma = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v)
+  for (const r of receberItens(model)) {
+    if (!r.origem || r.valor <= 0) continue
+    const rod = rodizios.get(r.origem)
+    if (rod) {
+      if (rod.fixo_id) soma(porSerie, `${rod.fixo_id}|${r.mes_ref}`, r.valor)
+    } else soma(porLanc, r.origem, r.valor)
+  }
+  return (l) => {
+    const serie = l.tipo === 'fixo' ? l.fixo_id || l.fixo?.serie : ''
+    const v = (porLanc.get(l.id) ?? 0) + (serie ? (porSerie.get(`${serie}|${l.mes_ref}`) ?? 0) : 0)
+    return Math.min(Math.max(0, l.valor), v)
+  }
+}
+
 export function receberPendente(model: Model) {
   const pend = receberItens(model).filter((r) => !r.recebido)
   const porPessoa = new Map<string, Receber[]>()

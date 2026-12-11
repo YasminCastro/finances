@@ -228,7 +228,7 @@ export default function App() {
 
       {mais && <MaisSheet page={page} onPick={irPara} onClose={closeMais} dark={dark} setDark={setDark} />}
 
-      {add && model && <AddModal key={add} kind={add} setKind={setAdd} onClose={closeAdd} model={model} mes={mes} finance={finance} />}
+      {add && model && <AddModal kind={add} setKind={setAdd} onClose={closeAdd} model={model} mes={mes} finance={finance} />}
     </div>
   )
 }

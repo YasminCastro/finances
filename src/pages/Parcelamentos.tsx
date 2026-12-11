@@ -1,9 +1,9 @@
-import { CalendarCheck, Layers, TrendingDown, Wallet } from 'lucide-react'
+import { CalendarCheck, HandCoins, Layers, TrendingDown, Wallet } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Dropdown } from '../components/Dropdown'
 import { Card, Empty, Money, cx } from '../components/kit'
-import { addMeses, fmt, formaDe, mesCurto } from '../lib/finance'
+import { addMeses, cobrancasPorLancamento, fmt, formaDe, mesCurto } from '../lib/finance'
 import type { Lancamento, Model } from '../lib/model'
 import { ordemAlfabetica } from '../lib/cores'
 
@@ -21,9 +21,15 @@ interface Compra {
   /** parcelas que faltam a partir do mês escolhido (inclui ele) */
   faltam: number
   restante: number
+  /** quem divide a compra com você (os valores já são só a sua parte) */
+  pessoas: string[]
 }
 
 function montarCompras(model: Model, mes: string): Compra[] {
+  // parte de cada parcela que outras pessoas vão te devolver (abatimentos, negativos, não contam)
+  const cobrancas = cobrancasPorLancamento(model)
+  const deles = (l: Lancamento) => (cobrancas.get(l.id) ?? []).filter((c) => c.valor > 0)
+  const suaParte = (l: Lancamento) => Math.max(0, l.valor - deles(l).reduce((a, c) => a + c.valor, 0))
   const grupos = new Map<string, Lancamento[]>()
   for (const l of model.lancamentos) {
     if (l.tipo !== 'parcela') continue
@@ -32,10 +38,11 @@ function montarCompras(model: Model, mes: string): Compra[] {
   }
   const compras: Compra[] = []
   for (const [chave, ls] of grupos) {
-    const futuras = ls.filter((l) => l.mes_ref >= mes)
+    // parcela que é toda de outra pessoa não pesa para você
+    const futuras = ls.filter((l) => l.mes_ref >= mes && suaParte(l) > 0.004)
     if (!futuras.length) continue
     const porMes = new Map<string, number>()
-    for (const l of futuras) porMes.set(l.mes_ref, (porMes.get(l.mes_ref) ?? 0) + l.valor)
+    for (const l of futuras) porMes.set(l.mes_ref, (porMes.get(l.mes_ref) ?? 0) + suaParte(l))
     const ordenadas = [...futuras].sort((a, b) => a.mes_ref.localeCompare(b.mes_ref))
     const primeira = ordenadas[0]
     const fim = ordenadas[ordenadas.length - 1].mes_ref
@@ -47,7 +54,8 @@ function montarCompras(model: Model, mes: string): Compra[] {
       porMes,
       fim,
       faltam: new Set(futuras.map((l) => l.mes_ref)).size,
-      restante: futuras.reduce((a, l) => a + l.valor, 0),
+      restante: futuras.reduce((a, l) => a + suaParte(l), 0),
+      pessoas: [...new Set(futuras.flatMap((l) => deles(l).map((c) => c.pessoa)))],
     })
   }
   return compras
@@ -207,6 +215,11 @@ function Linha({ compra: c, cor, meses }: { compra: Compra; cor: string; meses: 
         <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
           <span className="size-2 shrink-0 rounded-full" style={{ background: cor || 'var(--color-faint)' }} />
           <span className="truncate">{c.forma || 'Sem forma'}</span>
+          {c.pessoas.length > 0 && (
+            <span className="flex shrink-0 items-center gap-1 font-medium text-primary" title={`Sua parte. Dividida com ${c.pessoas.join(', ')}`}>
+              <HandCoins size={12} aria-hidden /> sua parte
+            </span>
+          )}
         </div>
       </td>
       {meses.map((m, k) => {

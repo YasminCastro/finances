@@ -32,7 +32,7 @@ export function AddModal({
   mes: string
   finance: Finance
 }) {
-  // O componente é montado de novo a cada troca de tipo (key no App), então os valores iniciais vêm daqui.
+  // Trocar de tipo (ex.: gasto → parcelado) mantém o que já foi preenchido; ver trocarTipo.
   const [f, setF] = useState<Record<string, string>>(() => ({
     descricao: kind === 'entrada' ? 'Salário' : '',
     valor: '',
@@ -50,6 +50,21 @@ export function AddModal({
   const [err, setErr] = useState<string | null>(null)
   const [cobranca, setCobranca] = useState<CobrancaForm>(COBRANCA_VAZIA)
   const set = (k: string) => (v: string) => setF((p) => ({ ...p, [k]: v }))
+
+  function trocarTipo(novo: AddKind) {
+    if (novo === kind) return
+    setErr(null)
+    setF((p) => {
+      let descricao = p.descricao
+      // "Salário" é só a sugestão da entrada: não leva para os outros tipos (e só sugere com o campo vazio)
+      if (novo === 'entrada' && !descricao.trim()) descricao = 'Salário'
+      else if (kind === 'entrada' && descricao === 'Salário') descricao = ''
+      // valor negativo (estorno, resgate) só vale em gasto e investimento
+      const valor = novo === 'gasto' || novo === 'investimento' ? p.valor : p.valor.replace('-', '')
+      return { ...p, descricao, valor }
+    })
+    setKind(novo)
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => escFecha(e, onClose)
@@ -156,7 +171,6 @@ export function AddModal({
     }
   }
 
-  const opts = (xs: string[]) => xs.map((x) => <option key={x}>{x}</option>)
   const categoria = (
     <Field label="Categoria">
       <Dropdown value={f.categoria ?? ''} onChange={set('categoria')} opcoes={model.categorias.map((c) => ({ value: c.nome, label: c.nome, cor: c.cor }))} />
@@ -387,14 +401,14 @@ export function AddModal({
     campos = (
       <Row>
         <Field label="Quem te deve">
-          <input
-            className={inputCls}
-            list="pessoas"
+          <Dropdown
             value={f.pessoa ?? ''}
-            onChange={(e) => set('pessoa')(e.target.value)}
-            placeholder="Nome"
+            onChange={set('pessoa')}
+            opcoes={[...new Set([...pessoasConhecidas(model), f.pessoa].filter(Boolean))].map((p) => ({ value: p, label: p }))}
+            placeholder="Escolha ou digite um nome"
+            criar={(t) => `Adicionar "${t}"`}
+            vazio="Digite um nome para adicionar."
           />
-          <datalist id="pessoas">{opts(pessoasConhecidas(model))}</datalist>
         </Field>
         {mesField()}
       </Row>
@@ -418,7 +432,7 @@ export function AddModal({
             <button
               type="button"
               key={k.id}
-              onClick={() => setKind(k.id)}
+              onClick={() => trocarTipo(k.id)}
               className={cx(
                 'shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition',
                 kind === k.id ? 'bg-primary text-white' : 'bg-soft text-muted hover:text-ink',

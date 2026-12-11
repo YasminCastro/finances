@@ -36,8 +36,8 @@ export interface NovoParcelado {
   estabelecimento?: string
   /** AAAA-MM-DD; fica na 1ª parcela */
   data_compra?: string
-  /** parte da compra que é de outra pessoa (vira cobrança em cada parcela) */
-  cobranca?: Cobranca
+  /** partes da compra que são de outras pessoas (viram cobranças em cada parcela) */
+  cobranca?: Cobranca[]
   /** dia do mês para pagar cada parcela (fora do cartão) */
   dia_pagamento?: number
 }
@@ -49,12 +49,17 @@ export interface Cobranca {
   valor: number
 }
 
-/** Linhas de a_receber para uma cobrança ligada a lançamentos (dividida como as parcelas). */
-function linhasCobranca(c: Cobranca | undefined, lancs: { id: string; mes_ref: string; descricao: Cell; tipo: string }[]) {
-  if (!c || !c.pessoa.trim() || !(c.valor > 0) || !lancs.length) return []
+/** Linhas de a_receber para as cobranças ligadas a lançamentos (cada uma dividida como as parcelas). */
+function linhasCobranca(cs: Cobranca[] | undefined, lancs: { id: string; mes_ref: string; descricao: Cell; tipo: string }[]) {
+  return (cs ?? []).flatMap((c) => linhasDeUma(c, lancs))
+}
+
+function linhasDeUma(c: Cobranca, lancs: { id: string; mes_ref: string; descricao: Cell; tipo: string }[]) {
+  if (!c.pessoa.trim() || !(c.valor > 0) || !lancs.length) return []
   const partes = dividirParcelas(c.valor, lancs.length)
+  const base = newId('R')
   return lancs.map((l, k) => ({
-    id: newId('R') + k,
+    id: base + k,
     pessoa: c.pessoa.trim(),
     descricao: str(l.descricao) + (lancs.length > 1 ? ` (${k + 1}/${lancs.length})` : ''),
     mes_ref: l.mes_ref,
@@ -223,7 +228,7 @@ export function useFinance() {
         }),
 
       /** Novo gasto; com `cobranca`, a parte da outra pessoa vira um item a receber ligado a ele. */
-      addGasto: (campos: Record<string, Cell>, cobranca?: Cobranca) =>
+      addGasto: (campos: Record<string, Cell>, cobranca?: Cobranca[]) =>
         run(async (t, d) => {
           const l = { id: newId('L'), ...campos, tipo: 'gasto' }
           await appendRows(t, d, 'lancamentos', [l])
@@ -231,7 +236,7 @@ export function useFinance() {
         }),
 
       /** Cobra de alguém um lançamento que já existe (ex.: a parte de outra pessoa numa compra). */
-      cobrarLancamentos: (ls: Lancamento[], cobranca: Cobranca) =>
+      cobrarLancamentos: (ls: Lancamento[], cobranca: Cobranca[]) =>
         run(async (t, d) => {
           // parcelas estimadas ainda não têm linha: cria antes para a cobrança ficar ligada a elas
           const ids = new Map(ls.filter((l) => !l.row).map((l, k) => [l, newId('L') + k]))

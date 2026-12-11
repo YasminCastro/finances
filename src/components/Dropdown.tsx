@@ -1,4 +1,4 @@
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
@@ -20,8 +20,12 @@ const normalizar = (s: string) =>
     .toLowerCase()
     .trim()
 
+const CRIAR = '__criar__'
+
 /** Filtro da busca: começa com o texto vale mais; contém o texto vale menos; senão, some. */
 function filtro(_value: string, busca: string, keywords?: string[]) {
+  // "Adicionar …" sempre aparece (por último); o cmdk guarda as keywords do momento em que o item surgiu
+  if (_value === CRIAR) return 0.01
   const alvo = normalizar(keywords?.[0] ?? _value)
   const q = normalizar(busca)
   if (!q) return 1
@@ -43,6 +47,8 @@ export function Dropdown({
   disabled,
   gatilho,
   semBusca,
+  criar,
+  vazio = 'Nada encontrado.',
 }: {
   value: string
   onChange: (v: string) => void
@@ -54,11 +60,22 @@ export function Dropdown({
   gatilho?: (atual: OpcaoDropdown | undefined) => ReactNode
   /** listas curtas: sem o campo de busca */
   semBusca?: boolean
+  /** permite escolher o texto digitado mesmo sem estar na lista (ex.: um nome novo); recebe o rótulo da opção */
+  criar?: (texto: string) => string
+  /** mensagem quando nada aparece na lista */
+  vazio?: string
 }) {
   const [open, setOpen] = useState(false)
   const [busca, setBusca] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const atual = opcoes.find((o) => o.value === value)
+  const novo = busca.trim()
+  const podeCriar = !!criar && !!novo && !opcoes.some((o) => normalizar(o.label) === normalizar(novo))
+  const escolher = (v: string) => {
+    onChange(v)
+    setOpen(false)
+    setBusca('')
+  }
 
   const abrir = (texto = '') => {
     setBusca(texto)
@@ -129,20 +146,16 @@ export function Dropdown({
         <Command filter={filtro}>
           {/* sem busca: o campo continua lá (invisível) só para as setas do teclado funcionarem */}
           <div className={semBusca ? 'h-0 overflow-hidden' : undefined}>
-            <CommandInput ref={inputRef} placeholder="Buscar…" value={busca} onValueChange={setBusca} />
+            <CommandInput ref={inputRef} placeholder={criar ? 'Buscar ou digitar um nome novo…' : 'Buscar…'} value={busca} onValueChange={setBusca} />
           </div>
           <CommandList className="max-h-64">
-            <CommandEmpty>Nada encontrado.</CommandEmpty>
+            <CommandEmpty>{vazio}</CommandEmpty>
             {opcoes.map((o) => (
               <CommandItem
                 key={o.value || '__vazio__'}
                 value={o.value || '__vazio__'}
                 keywords={[o.label]}
-                onSelect={() => {
-                  onChange(o.value)
-                  setOpen(false)
-                  setBusca('')
-                }}
+                onSelect={() => escolher(o.value)}
                 className="rounded-lg py-2"
               >
                 {o.cor && <span className="size-2.5 shrink-0 rounded-full" style={{ background: o.cor }} />}
@@ -150,6 +163,17 @@ export function Dropdown({
                 <Check className={cn('size-4 text-primary', o.value === value ? 'opacity-100' : 'opacity-0')} />
               </CommandItem>
             ))}
+            {podeCriar && (
+              <CommandItem value={CRIAR} onSelect={() => escolher(novo)} className="rounded-lg py-2">
+                <Plus className="size-4 text-primary" />
+                <span className="flex-1 truncate">{criar(novo)}</span>
+              </CommandItem>
+            )}
+            {criar && !novo && opcoes.length > 0 && (
+              <div className="flex items-center gap-2 border-t border-line px-3 py-2 text-xs text-muted">
+                <Plus className="size-3.5" /> Para alguém novo, digite o nome acima.
+              </div>
+            )}
           </CommandList>
         </Command>
       </PopoverContent>

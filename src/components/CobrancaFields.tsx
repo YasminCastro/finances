@@ -1,20 +1,23 @@
-import { HandCoins } from 'lucide-react'
-import { brl } from '../lib/finance'
+import { HandCoins, X } from 'lucide-react'
+import { brl, dividirParcelas } from '../lib/finance'
 import { num } from '../lib/model'
 import type { Model } from '../lib/model'
 import type { Cobranca } from '../lib/store'
-import { Field, cx, inputCls } from './kit'
+import { Dropdown } from './Dropdown'
+import { Field, cx } from './kit'
 import { MoneyInput } from './MoneyInput'
 
-export type Parte = 'tudo' | 'metade' | 'outro'
+/** igual: você e as pessoas dividem em partes iguais; tudo: só elas pagam; outro: valor de cada uma */
+export type Divisao = 'igual' | 'tudo' | 'outro'
 export interface CobrancaForm {
   ativo: boolean
-  pessoa: string
-  parte: Parte
-  valor: string
+  pessoas: string[]
+  divisao: Divisao
+  /** valor de cada pessoa (texto do campo), na divisão "outro" */
+  valores: Record<string, string>
 }
 
-export const COBRANCA_VAZIA: CobrancaForm = { ativo: false, pessoa: '', parte: 'tudo', valor: '' }
+export const COBRANCA_VAZIA: CobrancaForm = { ativo: false, pessoas: [], divisao: 'igual', valores: {} }
 
 /** Pessoas já usadas em cobranças e rodízios (sugestões do campo). */
 export function pessoasConhecidas(model: Model) {
@@ -23,21 +26,25 @@ export function pessoasConhecidas(model: Model) {
   return [...new Set(nomes)].sort((a, b) => a.localeCompare(b, 'pt-BR'))
 }
 
-/** Quanto a pessoa deve, a partir do formulário e do total da compra. */
-export function valorDaCobranca(c: CobrancaForm, total: number) {
-  if (c.parte === 'tudo') return total
-  if (c.parte === 'metade') return Math.round(total * 50) / 100
-  return num(c.valor)
+/** Quanto cada pessoa deve (na ordem de `pessoas`), a partir do formulário e do total da compra. */
+export function valoresDaCobranca(c: CobrancaForm, total: number) {
+  const n = c.pessoas.length
+  if (!n) return []
+  // o centavo que sobra da divisão fica com você (igual) ou com a primeira pessoa (tudo)
+  if (c.divisao === 'igual') return dividirParcelas(total, n + 1).slice(1)
+  if (c.divisao === 'tudo') return dividirParcelas(total, n)
+  return c.pessoas.map((p) => num(c.valores[p] ?? ''))
 }
 
-/** Valida e monta a cobrança; devolve string com o erro, ou undefined quando não há cobrança. */
-export function montarCobranca(c: CobrancaForm, total: number): Cobranca | string | undefined {
+/** Valida e monta as cobranças; devolve string com o erro, ou undefined quando não há cobrança. */
+export function montarCobranca(c: CobrancaForm, total: number): Cobranca[] | string | undefined {
   if (!c.ativo) return undefined
-  if (!c.pessoa.trim()) return 'Informe de quem cobrar.'
-  const v = valorDaCobranca(c, total)
-  if (!(v > 0)) return 'Informe quanto a pessoa te deve.'
-  if (v > total + 0.001) return 'A parte da outra pessoa não pode ser maior que o valor da compra.'
-  return { pessoa: c.pessoa.trim(), valor: v }
+  if (!c.pessoas.length) return 'Escolha de quem cobrar.'
+  const vs = valoresDaCobranca(c, total)
+  const semValor = c.pessoas.find((_, i) => !(vs[i] > 0))
+  if (semValor) return `Informe quanto ${semValor} te deve.`
+  if (vs.reduce((a, v) => a + v, 0) > total + 0.001) return 'A parte das outras pessoas não pode passar do valor da compra.'
+  return c.pessoas.map((pessoa, i) => ({ pessoa, valor: vs[i] }))
 }
 
 export function CobrancaFields({
@@ -54,8 +61,27 @@ export function CobrancaFields({
   parcelas?: number
 }) {
   const set = (patch: Partial<CobrancaForm>) => onChange({ ...value, ...patch })
-  const v = valorDaCobranca(value, total)
-  const pessoas = pessoasConhecidas(model)
+  const n = value.pessoas.length
+  const vs = valoresDaCobranca(value, total)
+  const deles = vs.reduce((a, v) => a + v, 0)
+  const escolhidas = new Set(value.pessoas.map((p) => p.toLowerCase()))
+  const sugestoes = pessoasConhecidas(model).filter((p) => !escolhidas.has(p.toLowerCase()))
+
+  function adicionar(nome: string) {
+    const p = nome.trim()
+    if (!p || escolhidas.has(p.toLowerCase())) return
+    set({ pessoas: [...value.pessoas, p] })
+  }
+  function remover(p: string) {
+    const { [p]: _, ...valores } = value.valores
+    set({ pessoas: value.pessoas.filter((x) => x !== p), valores })
+  }
+
+  const divisoes: [Divisao, string][] = [
+    ['igual', n > 1 ? 'Dividir igual' : 'Metade'],
+    ['tudo', n > 1 ? 'Tudo deles' : 'Tudo'],
+    ['outro', 'Outro valor'],
+  ]
 
   return (
     <div className={cx('rounded-2xl border p-3 transition', value.ativo ? 'border-primary/40 bg-primary-soft/40' : 'border-line')}>
@@ -71,45 +97,67 @@ export function CobrancaFields({
 
       {value.ativo && (
         <div className="mt-3 space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Quem te deve">
-              <input className={inputCls} list="cobranca-pessoas" value={value.pessoa} onChange={(e) => set({ pessoa: e.target.value })} placeholder="Nome" />
-              <datalist id="cobranca-pessoas">
-                {pessoas.map((p) => (
-                  <option key={p} value={p} />
-                ))}
-              </datalist>
-            </Field>
-            <Field label="Parte da pessoa">
+          <Field label="Quem te deve">
+            <div className="space-y-2">
+              {value.pessoas.map((p, i) => (
+                <div key={p} className="flex items-center gap-2 rounded-xl border border-line bg-card px-2.5 py-1.5">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary" aria-hidden>
+                    {p.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold">{p}</span>
+                  {value.divisao === 'outro' ? (
+                    <MoneyInput
+                      className="w-32"
+                      ariaLabel={`Valor que ${p} te deve`}
+                      value={value.valores[p] ?? ''}
+                      onChange={(x) => set({ valores: { ...value.valores, [p]: x } })}
+                    />
+                  ) : (
+                    total > 0 && <span className="text-sm whitespace-nowrap tabular-nums text-muted">{brl(vs[i] ?? 0)}</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => remover(p)}
+                    className="rounded-lg p-1 text-muted transition hover:bg-soft hover:text-ink"
+                    aria-label={`Tirar ${p}`}
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              ))}
+              <Dropdown
+                value=""
+                onChange={adicionar}
+                opcoes={sugestoes.map((p) => ({ value: p, label: p }))}
+                placeholder={n ? 'Adicionar outra pessoa' : 'Escolha ou digite um nome'}
+                criar={(t) => `Adicionar "${t}"`}
+                vazio="Digite um nome para adicionar."
+              />
+            </div>
+          </Field>
+
+          {n > 0 && (
+            <Field label="Como dividir">
               <div className="grid grid-cols-3 gap-1 rounded-xl bg-soft p-1">
-                {(
-                  [
-                    ['tudo', 'Tudo'],
-                    ['metade', 'Metade'],
-                    ['outro', 'Outro'],
-                  ] as const
-                ).map(([id, label]) => (
+                {divisoes.map(([id, label]) => (
                   <button
                     key={id}
                     type="button"
-                    onClick={() => set({ parte: id })}
-                    className={cx('rounded-lg py-1.5 text-xs font-semibold', value.parte === id ? 'bg-card text-ink shadow-sm' : 'text-muted')}
+                    onClick={() => set({ divisao: id })}
+                    className={cx('rounded-lg py-1.5 text-xs font-semibold', value.divisao === id ? 'bg-card text-ink shadow-sm' : 'text-muted')}
                   >
                     {label}
                   </button>
                 ))}
               </div>
             </Field>
-          </div>
-          {value.parte === 'outro' && (
-            <Field label="Valor que a pessoa te deve">
-              <MoneyInput value={value.valor} onChange={(x) => set({ valor: x })} />
-            </Field>
           )}
-          {total > 0 && v > 0 && (
+
+          {total > 0 && n > 0 && deles > 0 && (
             <p className="text-xs text-muted">
-              {value.pessoa.trim() || 'A pessoa'} te deve <b className="text-ink">{brl(v)}</b>
-              {parcelas > 1 && <> ({parcelas}× junto com as parcelas)</>}. Sua parte: <b className="text-ink">{brl(Math.max(0, total - v))}</b>.
+              {n === 1 ? `${value.pessoas[0]} te deve` : `${n} pessoas te devem`} <b className="text-ink">{brl(deles)}</b>
+              {parcelas > 1 && <> ({parcelas}× junto com as parcelas)</>}. Sua parte:{' '}
+              <b className={cx(deles > total + 0.001 ? 'text-bad' : 'text-ink')}>{brl(total - deles)}</b>.
             </p>
           )}
         </div>

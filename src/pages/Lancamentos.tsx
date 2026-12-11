@@ -1,11 +1,12 @@
-import { AlertTriangle, ArrowDownLeft, ChevronRight, HandCoins, Search, X } from 'lucide-react'
+import { AlertTriangle, ArrowDownLeft, ChevronDown, ChevronRight, HandCoins, Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { cobrancasPorLancamento, ehSobraAnterior, fmt, formaDe, hoje, mesAtual, mesCurto, reembolsoDoMes, resumoMes } from '../lib/finance'
+import { cobrancasPorLancamento, deOutrasPessoas, ehSobraAnterior, fmt, formaDe, hoje, mesAtual, mesCurto, reembolsoDoMes, resumoMes } from '../lib/finance'
 import { corCategoria, vigente } from '../lib/model'
 import type { Entrada, Lancamento, Model, Receber, TipoLimite } from '../lib/model'
 import type { Finance } from '../lib/store'
 import { Card, Money, cx, inputCls } from '../components/kit'
 import { Dropdown } from '../components/Dropdown'
+import type { OpcaoDropdown } from '../components/Dropdown'
 import { EditLancamentoModal } from '../components/EditLancamentoModal'
 import { EditEntradaModal } from '../components/EditEntradaModal'
 import { ordemAlfabetica } from '../lib/cores'
@@ -18,6 +19,60 @@ const TIPOS = [
 ] as const
 
 const diaFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+
+/** Opção do filtro de estabelecimento para os lançamentos sem estabelecimento. */
+const SEM_ESTAB = '__sem__'
+
+/** De quem é o lançamento: só seu, só de outras pessoas, ou dividido. */
+type Dono = 'meu' | 'outros' | 'dividido'
+function donoDe(l: Lancamento, deles: number): Dono {
+  if (deles < 0.005) return 'meu'
+  return deles >= l.valor - 0.005 ? 'outros' : 'dividido'
+}
+const DONOS: { value: Dono | ''; label: string }[] = [
+  { value: '', label: 'Meus e de outros' },
+  { value: 'meu', label: 'Só meus' },
+  { value: 'dividido', label: 'Divididos' },
+  { value: 'outros', label: 'Só de outras pessoas' },
+]
+
+/** Filtro em forma de chip: mostra o nome do filtro até ser usado; ativo, mostra o valor escolhido em destaque. */
+function FiltroChip({
+  rotulo,
+  value,
+  onChange,
+  opcoes,
+  semBusca,
+}: {
+  rotulo: string
+  value: string
+  onChange: (v: string) => void
+  opcoes: OpcaoDropdown[]
+  semBusca?: boolean
+}) {
+  const ativo = !!value
+  return (
+    <Dropdown
+      value={value}
+      onChange={onChange}
+      opcoes={opcoes}
+      semBusca={semBusca}
+      className="rounded-xl"
+      gatilho={(atual) => (
+        <span
+          className={cx(
+            'inline-flex h-9 max-w-48 items-center gap-1.5 rounded-xl border px-3 text-sm transition',
+            ativo ? 'border-primary/30 bg-primary-soft font-medium text-primary' : 'border-line bg-card text-muted hover:border-faint/60 hover:text-ink',
+          )}
+        >
+          {ativo && atual?.cor && <span className="size-2 shrink-0 rounded-full" style={{ background: atual.cor }} aria-hidden />}
+          <span className="truncate">{ativo ? atual?.label : rotulo}</span>
+          <ChevronDown size={14} className="shrink-0 opacity-70" aria-hidden />
+        </span>
+      )}
+    />
+  )
+}
 
 function rotuloDia(data: string) {
   if (!data) return 'Sem data'
@@ -37,24 +92,32 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
   const [q, setQ] = useState('')
   const [forma, setForma] = useState('')
   const [categoria, setCategoria] = useState('')
+  const [estabelecimento, setEstabelecimento] = useState('')
+  const [dono, setDono] = useState<Dono | ''>('')
   const [editando, setEditando] = useState<Lancamento | null>(null)
   const [editandoEntrada, setEditandoEntrada] = useState<Entrada | null>(null)
   const r = resumoMes(model, mes)
+  const deOutros = useMemo(() => deOutrasPessoas(model), [model])
 
-  // filtros que não são o tipo (o resumo por tipo respeita busca, forma e categoria)
+  // filtros que não são o tipo (o resumo por tipo respeita busca, forma, categoria, estabelecimento e de quem é)
   const base = useMemo(() => {
     const qq = q.trim().toLowerCase()
     return r.itens
       .filter((l) => !forma || l.forma_pagamento === forma)
       .filter((l) => !categoria || l.categoria === categoria)
+      .filter((l) => !estabelecimento || (estabelecimento === SEM_ESTAB ? !l.estabelecimento.trim() : l.estabelecimento.trim() === estabelecimento))
+      .filter((l) => !dono || donoDe(l, deOutros(l)) === dono)
       .filter((l) => !qq || `${l.descricao} ${l.estabelecimento} ${l.categoria} ${l.forma_pagamento}`.toLowerCase().includes(qq))
-  }, [r.itens, forma, categoria, q])
+  }, [r.itens, forma, categoria, estabelecimento, dono, deOutros, q])
   const lista = tipo ? base.filter((l) => l.tipo === tipo) : base
   const total = lista.reduce((a, l) => a + l.valor, 0)
 
+  // nos cards, o número grande é a sua parte; o que outras pessoas te devolvem aparece embaixo
   const porTipo = TIPOS.map((t) => {
     const ls = t.id ? base.filter((l) => l.tipo === t.id) : base
-    return { ...t, total: ls.reduce((a, l) => a + l.valor, 0), qtd: ls.length }
+    const total = ls.reduce((a, l) => a + l.valor, 0)
+    const outros = ls.reduce((a, l) => a + deOutros(l), 0)
+    return { ...t, total, outros, seu: total - outros, qtd: ls.length }
   })
 
   // regra: cada tipo do mês (todos os itens, sem filtros) até X% do salário fixo.
@@ -74,7 +137,7 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
     const total = totalTipo[k] ?? 0
     const pct = total / salario
     const nivel = pct > limite ? 'bad' : pct >= limite * 0.85 ? 'warn' : 'good'
-    return { k, limite, total, pct, nivel, devolvem: reembolso[k as 'fixo' | 'gasto' | 'parcela'] ?? 0 }
+    return { k, limite, total, pct, nivel }
   }
 
   // agrupa por dia (mais recente primeiro); sem data vem depois e as parcelas ficam numa seção própria no fim
@@ -100,11 +163,15 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
 
   const formas = [...new Set(r.itens.map((l) => l.forma_pagamento).filter(Boolean))].sort(ordemAlfabetica)
   const categorias = [...new Set(r.itens.map((l) => l.categoria).filter(Boolean))].sort(ordemAlfabetica)
-  const filtrando = !!(q || forma || categoria)
+  const estabelecimentos = [...new Set(r.itens.map((l) => l.estabelecimento.trim()).filter(Boolean))].sort(ordemAlfabetica)
+  const temSemEstab = r.itens.some((l) => !l.estabelecimento.trim())
+  const filtrando = !!(q || forma || categoria || estabelecimento || dono)
   const limpar = () => {
     setQ('')
     setForma('')
     setCategoria('')
+    setEstabelecimento('')
+    setDono('')
   }
 
   return (
@@ -145,7 +212,12 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
                 </span>
                 <span className="rounded-full bg-soft px-2 py-0.5 text-[11px] text-muted tabular-nums">{t.qtd}</span>
               </div>
-              <Money value={t.total} className={cx('text-[19px] sm:text-2xl', acima && 'text-bad')} />
+              <Money value={t.seu} className={cx('text-[19px] sm:text-2xl', acima && 'text-bad')} />
+              {t.outros > 0.004 && (
+                <div className="mt-0.5 text-[11px] text-muted tabular-nums" title={`Total com a parte dos outros: R$ ${fmt(t.total)}`}>
+                  + R$ {fmt(t.outros)} de outras pessoas
+                </div>
+              )}
               {al && (
                 <div className="mt-2.5">
                   <div className="relative h-1.5 overflow-hidden rounded-full bg-soft">
@@ -158,9 +230,6 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
                     {Math.round(al.pct * 100)}% do salário · limite {Math.round(al.limite * 100)}%
                     {acima && ` · ${fmt(al.total - salario * al.limite)} acima`}
                   </div>
-                  {al.devolvem > 0 && (
-                    <div className="mt-0.5 text-[11px] text-muted tabular-nums">sua parte · R$ {fmt(al.devolvem)} voltam de outras pessoas</div>
-                  )}
                 </div>
               )}
             </button>
@@ -178,14 +247,7 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
               </h2>
               <p className="mt-0.5 text-xs text-muted">
                 {lista.length} {lista.length === 1 ? 'lançamento' : 'lançamentos'}
-                {filtrando && (
-                  <>
-                    {' · filtrado · '}
-                    <button type="button" onClick={limpar} className="font-semibold text-primary hover:underline">
-                      limpar filtros
-                    </button>
-                  </>
-                )}
+                {filtrando && ' · filtrado'}
               </p>
             </div>
             <div className="shrink-0 text-right">
@@ -194,12 +256,13 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative min-w-0 flex-1">
+          {/* barra de filtros: busca + chips do mesmo tamanho; chip preenchido = filtro ativo */}
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+            <div className="relative min-w-0 lg:w-80 lg:flex-none">
               <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint" />
               <input
-                className={cx(inputCls, 'py-2 pr-9 pl-9')}
-                placeholder="Buscar por descrição, categoria ou forma"
+                className={cx(inputCls, 'h-9 py-0 pr-9 pl-9')}
+                placeholder="Buscar descrição, estabelecimento…"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 aria-label="Buscar lançamentos"
@@ -215,23 +278,39 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
                 </button>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:flex">
-              <div className="sm:w-52">
-                <Dropdown
-                  className="py-2"
-                  value={categoria}
-                  onChange={setCategoria}
-                  opcoes={[{ value: '', label: 'Todas as categorias' }, ...categorias.map((c) => ({ value: c, label: c, cor: corCategoria(model, c) }))]}
-                />
-              </div>
-              <div className="sm:w-44">
-                <Dropdown
-                  className="py-2"
-                  value={forma}
-                  onChange={setForma}
-                  opcoes={[{ value: '', label: 'Todas as formas' }, ...formas.map((f) => ({ value: f, label: f, cor: formaDe(model, f)?.cor || undefined }))]}
-                />
-              </div>
+            <div className="flex flex-wrap items-center gap-2 lg:flex-1">
+              <FiltroChip
+                rotulo="Categoria"
+                value={categoria}
+                onChange={setCategoria}
+                opcoes={[{ value: '', label: 'Todas as categorias' }, ...categorias.map((c) => ({ value: c, label: c, cor: corCategoria(model, c) }))]}
+              />
+              <FiltroChip
+                rotulo="Forma"
+                value={forma}
+                onChange={setForma}
+                opcoes={[{ value: '', label: 'Todas as formas' }, ...formas.map((f) => ({ value: f, label: f, cor: formaDe(model, f)?.cor || undefined }))]}
+              />
+              <FiltroChip
+                rotulo="Estabelecimento"
+                value={estabelecimento}
+                onChange={setEstabelecimento}
+                opcoes={[
+                  { value: '', label: 'Todos os estabelecimentos' },
+                  ...estabelecimentos.map((e) => ({ value: e, label: e })),
+                  ...(temSemEstab ? [{ value: SEM_ESTAB, label: 'Sem estabelecimento' }] : []),
+                ]}
+              />
+              <FiltroChip rotulo="De quem" value={dono} onChange={(v) => setDono(v as Dono | '')} opcoes={DONOS} semBusca />
+              {filtrando && (
+                <button
+                  type="button"
+                  onClick={limpar}
+                  className="inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-primary transition hover:bg-primary-soft lg:ml-auto"
+                >
+                  <X size={14} /> Limpar filtros
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -267,7 +346,7 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
                     <li key={l.id} className="relative">
                       {/* divisor começa depois do ícone */}
                       {idx > 0 && <span className="absolute top-0 right-0 left-16 h-px bg-line/70 sm:left-[4.375rem]" aria-hidden />}
-                      <Item l={l} model={model} cobrancas={cobrancas.get(l.id)} onEdit={() => setEditando(l)} />
+                      <Item l={l} model={model} cobrancas={cobrancas.get(l.id)} deles={deOutros(l)} onEdit={() => setEditando(l)} />
                     </li>
                   ))}
                 </ul>
@@ -308,12 +387,13 @@ const TOM = {
   muted: 'bg-soft text-muted border-transparent',
 }
 
-function Item({ l, model, cobrancas, onEdit }: { l: Lancamento; model: Model; cobrancas?: Receber[]; onEdit: () => void }) {
+function Item({ l, model, cobrancas, deles, onEdit }: { l: Lancamento; model: Model; cobrancas?: Receber[]; deles: number; onEdit: () => void }) {
   const cor = corCategoria(model, l.categoria)
   const corForma = formaDe(model, l.forma_pagamento)?.cor
   const tag = etiqueta(l)
   const estimado = l.projetado || l.estimada
   const futuro = fixoFuturo(l)
+  const suaParte = Math.max(0, l.valor - deles)
 
   return (
     <button
@@ -359,7 +439,13 @@ function Item({ l, model, cobrancas, onEdit }: { l: Lancamento; model: Model; co
       </span>
 
       <span className="flex shrink-0 flex-col items-end gap-1">
-        <span className={cx('text-sm font-semibold whitespace-nowrap tabular-nums', estimado ? 'text-muted' : 'text-ink')}>R$ {fmt(l.valor)}</span>
+        <span
+          className={cx('text-sm font-semibold whitespace-nowrap tabular-nums', estimado ? 'text-muted' : 'text-ink')}
+          title={deles > 0 ? `Sua parte. No ${l.forma_pagamento || 'pagamento'} cai o valor cheio: R$ ${fmt(l.valor)}` : undefined}
+        >
+          R$ {fmt(deles > 0 ? suaParte : l.valor)}
+        </span>
+        {deles > 0 && <span className="text-[10px] leading-4 whitespace-nowrap text-muted tabular-nums">de R$ {fmt(l.valor)}</span>}
         {tag && (
           <span
             className={cx(
