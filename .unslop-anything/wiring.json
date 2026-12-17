@@ -1,0 +1,1138 @@
+{
+  "version": 1,
+  "targets": [
+    "src/components",
+    "src/App.tsx",
+    "src/index.css"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "src/components/addKinds.ts",
+      "file": "src/components/addKinds.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/AddModal.tsx",
+      "file": "src/components/AddModal.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 176,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 181,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setF",
+      "line": 188,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setF",
+      "line": 198,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 212,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 219,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 230,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setCobranca",
+      "line": 233,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 247,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 250,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 257,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 274,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setF",
+      "line": 316,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setF",
+      "line": 332,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setCobranca",
+      "line": 340,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 353,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 375,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 393,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 406,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseDown onClose",
+      "line": 418,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSubmit submit",
+      "line": 420,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseDown e.stopPropagation",
+      "line": 421,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClose",
+      "line": 426,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick trocarTipo",
+      "line": 435,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 448,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 451,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClose",
+      "line": 458,
+      "file": "src/components/AddModal.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/AdiantarParcelas.tsx",
+      "file": "src/components/AdiantarParcelas.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onSubmit submit",
+      "line": 73,
+      "file": "src/components/AdiantarParcelas.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onVoltar",
+      "line": 75,
+      "file": "src/components/AdiantarParcelas.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setQtdTxt",
+      "line": 92,
+      "file": "src/components/AdiantarParcelas.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setMes",
+      "line": 95,
+      "file": "src/components/AdiantarParcelas.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setValorTxt",
+      "line": 100,
+      "file": "src/components/AdiantarParcelas.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setData",
+      "line": 103,
+      "file": "src/components/AdiantarParcelas.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onVoltar",
+      "line": 140,
+      "file": "src/components/AdiantarParcelas.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/cards/CartoesCard.tsx",
+      "file": "src/components/cards/CartoesCard.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setSel",
+      "line": 54,
+      "file": "src/components/cards/CartoesCard.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/cards/CategoriasCard.tsx",
+      "file": "src/components/cards/CategoriasCard.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setOrdem",
+      "line": 64,
+      "file": "src/components/cards/CategoriasCard.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/cards/ContasCard.tsx",
+      "file": "src/components/cards/ContasCard.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setDia",
+      "line": 76,
+      "file": "src/components/cards/ContasCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setDia",
+      "line": 82,
+      "file": "src/components/cards/ContasCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onToggle",
+      "line": 101,
+      "file": "src/components/cards/ContasCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClick",
+      "line": 144,
+      "file": "src/components/cards/ContasCard.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/cards/InvestimentosCard.tsx",
+      "file": "src/components/cards/InvestimentosCard.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/cards/ParcelasCard.tsx",
+      "file": "src/components/cards/ParcelasCard.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/cards/ReceberCard.tsx",
+      "file": "src/components/cards/ReceberCard.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onToggle",
+      "line": 110,
+      "file": "src/components/cards/ReceberCard.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/cards/SaldoCard.tsx",
+      "file": "src/components/cards/SaldoCard.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onSalvar onTrazerSobra",
+      "line": 126,
+      "file": "src/components/cards/SaldoCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onConfirmar onLancarEntradas",
+      "line": 138,
+      "file": "src/components/cards/SaldoCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setEditando",
+      "line": 181,
+      "file": "src/components/cards/SaldoCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setValor",
+      "line": 199,
+      "file": "src/components/cards/SaldoCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick if",
+      "line": 204,
+      "file": "src/components/cards/SaldoCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setEditando",
+      "line": 212,
+      "file": "src/components/cards/SaldoCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onSalvar",
+      "line": 215,
+      "file": "src/components/cards/SaldoCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setValores",
+      "line": 247,
+      "file": "src/components/cards/SaldoCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onConfirmar",
+      "line": 257,
+      "file": "src/components/cards/SaldoCard.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/cards/SemanasCard.tsx",
+      "file": "src/components/cards/SemanasCard.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onSelecionar",
+      "line": 83,
+      "file": "src/components/cards/SemanasCard.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/CobrancaFields.tsx",
+      "file": "src/components/CobrancaFields.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 89,
+      "file": "src/components/CobrancaFields.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 113,
+      "file": "src/components/CobrancaFields.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick remover",
+      "line": 120,
+      "file": "src/components/CobrancaFields.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange adicionar",
+      "line": 130,
+      "file": "src/components/CobrancaFields.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick set",
+      "line": 146,
+      "file": "src/components/CobrancaFields.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/Dropdown.tsx",
+      "file": "src/components/Dropdown.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange setOpen",
+      "line": 99,
+      "file": "src/components/Dropdown.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onKeyDown onKeyDownTrigger",
+      "line": 110,
+      "file": "src/components/Dropdown.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenAutoFocus e.preventDefault",
+      "line": 136,
+      "file": "src/components/Dropdown.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange setBusca",
+      "line": 149,
+      "file": "src/components/Dropdown.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSelect escolher",
+      "line": 158,
+      "file": "src/components/Dropdown.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSelect escolher",
+      "line": 167,
+      "file": "src/components/Dropdown.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/EditEntradaModal.tsx",
+      "file": "src/components/EditEntradaModal.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseDown onClose",
+      "line": 44,
+      "file": "src/components/EditEntradaModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSubmit submit",
+      "line": 46,
+      "file": "src/components/EditEntradaModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseDown ev.stopPropagation",
+      "line": 47,
+      "file": "src/components/EditEntradaModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClose",
+      "line": 52,
+      "file": "src/components/EditEntradaModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 60,
+      "file": "src/components/EditEntradaModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 63,
+      "file": "src/components/EditEntradaModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 67,
+      "file": "src/components/EditEntradaModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setApagar",
+      "line": 83,
+      "file": "src/components/EditEntradaModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick excluir",
+      "line": 86,
+      "file": "src/components/EditEntradaModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setApagar",
+      "line": 93,
+      "file": "src/components/EditEntradaModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClose",
+      "line": 97,
+      "file": "src/components/EditEntradaModal.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/EditLancamentoModal.tsx",
+      "file": "src/components/EditLancamentoModal.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseDown onClose",
+      "line": 148,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseDown e.stopPropagation",
+      "line": 150,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onVoltar setAdiantar",
+      "line": 153,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClose onClose",
+      "line": 153,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseDown onClose",
+      "line": 159,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSubmit submit",
+      "line": 161,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseDown e.stopPropagation",
+      "line": 162,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClose",
+      "line": 175,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setEscopo",
+      "line": 187,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 201,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 204,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 208,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 212,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 215,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 220,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 225,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange set",
+      "line": 234,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick set",
+      "line": 246,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick set",
+      "line": 254,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setCobranca",
+      "line": 293,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick cobrar",
+      "line": 299,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setApagar",
+      "line": 319,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick excluir",
+      "line": 322,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setApagar",
+      "line": 330,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setAdiantar",
+      "line": 334,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClose",
+      "line": 340,
+      "file": "src/components/EditLancamentoModal.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/EstabelecimentoInput.tsx",
+      "file": "src/components/EstabelecimentoInput.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange setOpen",
+      "line": 71,
+      "file": "src/components/EstabelecimentoInput.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange onChange",
+      "line": 78,
+      "file": "src/components/EstabelecimentoInput.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onFocus setOpen",
+      "line": 83,
+      "file": "src/components/EstabelecimentoInput.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setOpen",
+      "line": 84,
+      "file": "src/components/EstabelecimentoInput.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onBlur setOpen",
+      "line": 85,
+      "file": "src/components/EstabelecimentoInput.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onKeyDown onKeyDown",
+      "line": 86,
+      "file": "src/components/EstabelecimentoInput.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenAutoFocus e.preventDefault",
+      "line": 98,
+      "file": "src/components/EstabelecimentoInput.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCloseAutoFocus e.preventDefault",
+      "line": 99,
+      "file": "src/components/EstabelecimentoInput.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseDown e.preventDefault",
+      "line": 109,
+      "file": "src/components/EstabelecimentoInput.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseEnter setAtivo",
+      "line": 113,
+      "file": "src/components/EstabelecimentoInput.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/kit.tsx",
+      "file": "src/components/kit.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClick",
+      "line": 87,
+      "file": "src/components/kit.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/MoneyInput.tsx",
+      "file": "src/components/MoneyInput.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onChange onChange",
+      "line": 45,
+      "file": "src/components/MoneyInput.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/pickers.tsx",
+      "file": "src/components/pickers.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange setOpen",
+      "line": 110,
+      "file": "src/components/pickers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange digitar",
+      "line": 119,
+      "file": "src/components/pickers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onBlur confirmar",
+      "line": 120,
+      "file": "src/components/pickers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onKeyDown if",
+      "line": 121,
+      "file": "src/components/pickers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSelect const",
+      "line": 144,
+      "file": "src/components/pickers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setAno",
+      "line": 167,
+      "file": "src/components/pickers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setAno",
+      "line": 171,
+      "file": "src/components/pickers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onSelect",
+      "line": 183,
+      "file": "src/components/pickers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSelect onChange",
+      "line": 216,
+      "file": "src/components/pickers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange setOpen",
+      "line": 225,
+      "file": "src/components/pickers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange setOpen",
+      "line": 231,
+      "file": "src/components/pickers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange onChange",
+      "line": 232,
+      "file": "src/components/pickers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange const",
+      "line": 275,
+      "file": "src/components/pickers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onBlur confirmar",
+      "line": 285,
+      "file": "src/components/pickers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onKeyDown if",
+      "line": 286,
+      "file": "src/components/pickers.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/button.tsx",
+      "file": "src/components/ui/button.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/calendar.tsx",
+      "file": "src/components/ui/calendar.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/command.tsx",
+      "file": "src/components/ui/command.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/dialog.tsx",
+      "file": "src/components/ui/dialog.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/popover.tsx",
+      "file": "src/components/ui/popover.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onEscapeKeyDown e.stopPropagation",
+      "line": 30,
+      "file": "src/components/ui/popover.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/select.tsx",
+      "file": "src/components/ui/select.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/App.tsx",
+      "file": "src/App.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onLogin login",
+      "line": 81,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onLiberar liberar",
+      "line": 83,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSair logout",
+      "line": 83,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setPage",
+      "line": 93,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setPage",
+      "line": 99,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick logout",
+      "line": 110,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setMes",
+      "line": 128,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setMes",
+      "line": 131,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setMes",
+      "line": 147,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setMes",
+      "line": 151,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick reload",
+      "line": 157,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onPick setAdd",
+      "line": 162,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setError",
+      "line": 173,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick irPara",
+      "line": 181,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick irPara",
+      "line": 229,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setMais",
+      "line": 233,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick irPara",
+      "line": 244,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setMais",
+      "line": 246,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onPick irPara",
+      "line": 249,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClose closeMais",
+      "line": 249,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClose closeAdd",
+      "line": 251,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClick",
+      "line": 259,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClose",
+      "line": 292,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick e.stopPropagation",
+      "line": 296,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onPick",
+      "line": 304,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClick",
+      "line": 329,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClick",
+      "line": 358,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setDark",
+      "line": 374,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onPick",
+      "line": 397,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setOpen",
+      "line": 403,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setOpen",
+      "line": 414,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onLogin",
+      "line": 449,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onLiberar",
+      "line": 485,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onSair",
+      "line": 489,
+      "file": "src/App.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/index.css",
+      "file": "src/index.css",
+      "line": 1
+    }
+  ]
+}

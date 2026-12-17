@@ -283,7 +283,7 @@ export function EditLancamentoModal({
                   </span>
                 </div>
               ))}
-              <p className="mt-1.5 text-[11px] text-muted">Para mudar ou desfazer, use a página A receber.</p>
+              <p className="mt-1.5 text-xs text-muted">Para mudar ou desfazer, use a página A receber.</p>
             </div>
           ) : (
             <div className="space-y-2">

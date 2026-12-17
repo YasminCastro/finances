@@ -129,7 +129,7 @@ export default function App() {
               <ChevronLeft size={18} />
             </IconBtn>
             <MonthPicker value={mes} onChange={setMes}>
-              <button className="flex min-w-0 items-center gap-1 rounded-xl px-1.5 py-0.5 hover:bg-soft" aria-label="Escolher mês">
+              <button className="tap flex min-w-0 items-center gap-1 rounded-xl px-1.5 py-0.5 hover:bg-soft" aria-label="Escolher mês">
                 {/* todos os meses ocupam a mesma célula (invisíveis): a largura é a do nome mais longo, e as setas não mudam de lugar */}
                 <h1 className="grid min-w-0 text-center text-[17px] font-bold tracking-tight sm:text-2xl">
                   {Array.from({ length: 12 }, (_, k) => (
@@ -168,7 +168,7 @@ export default function App() {
         {!semMes && <h2 className="mb-3 px-1.5 text-xl font-bold tracking-tight lg:hidden">{TODAS.find((p) => p.id === page)?.label}</h2>}
 
         {error && (
-          <div className="mb-4 flex items-start justify-between gap-3 rounded-2xl border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-bad">
+          <div role="alert" className="mb-4 flex items-start justify-between gap-3 rounded-2xl border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-bad">
             <span>{error}</span>
             <button onClick={() => setError(null)} aria-label="Fechar">
               <X size={16} />
@@ -292,7 +292,7 @@ function MaisSheet({
     <div className="fixed inset-0 z-[35] bg-slate-950/40 backdrop-blur-[2px] lg:hidden" onClick={onClose}>
       <div
         role="dialog"
-        aria-label="Mais páginas"
+        aria-label="Mais páginas" aria-modal="true"
         onClick={(e) => e.stopPropagation()}
         className="absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-line bg-card px-4 pt-2 pb-[calc(6.5rem+env(safe-area-inset-bottom))] shadow-2xl"
       >
@@ -358,7 +358,7 @@ function IconBtn({ children, onClick, label }: { children: ReactNode; onClick: (
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="flex size-10 shrink-0 items-center justify-center rounded-xl text-muted transition hover:bg-soft hover:text-ink active:bg-soft sm:size-9"
+      className="tap flex size-10 shrink-0 items-center justify-center rounded-xl text-muted transition hover:bg-soft hover:text-ink active:bg-soft sm:size-9"
     >
       {children}
     </button>
@@ -373,7 +373,7 @@ function ThemeToggle({ dark, setDark }: { dark: boolean; setDark: (d: boolean) =
           key={String(d)}
           onClick={() => setDark(d)}
           aria-label={d ? 'Tema escuro' : 'Tema claro'}
-          className={cx('flex size-7 items-center justify-center rounded-full', dark === d ? 'bg-card text-ink shadow-sm' : 'text-faint')}
+          className={cx('flex size-7 items-center justify-center rounded-full max-sm:size-9', dark === d ? 'bg-card text-ink shadow-sm' : 'text-faint')}
         >
           {d ? <Moon size={14} /> : <Sun size={14} />}
         </button>

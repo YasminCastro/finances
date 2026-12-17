@@ -100,7 +100,7 @@ export function Receber({ model, mes, finance }: { model: Model; mes: string; fi
                     role="tab"
                     aria-selected={visao === id}
                     onClick={() => setVisao(id)}
-                    className={cx('rounded-lg px-3 py-1.5 text-xs font-semibold', visao === id ? 'bg-card text-ink shadow-sm' : 'text-muted')}
+                    className={cx('rounded-lg px-3 py-1.5 text-xs font-semibold max-sm:py-3', visao === id ? 'bg-card text-ink shadow-sm' : 'text-muted')}
                   >
                     {label}
                   </button>
@@ -162,7 +162,7 @@ export function Receber({ model, mes, finance }: { model: Model; mes: string; fi
                           disabled={finance.busy}
                           onClick={() => finance.actions.toggleRecebido(r)}
                           title="Desfazer: voltar para pendente"
-                          className="rounded-full p-1 text-faint opacity-0 transition group-hover:opacity-100 hover:bg-soft hover:text-ink focus-visible:opacity-100"
+                          className="rounded-full p-1 max-sm:p-3 text-faint opacity-0 transition group-hover:opacity-100 hover:bg-soft hover:text-ink focus-visible:opacity-100"
                         >
                           <Undo2 size={14} />
                         </button>
@@ -197,7 +197,7 @@ function Resumo({ titulo, valor, detalhe, tom }: { titulo: string; valor: number
     <div className="rounded-3xl border border-line bg-card p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-5">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-medium text-muted">
         <span>{titulo}</span>
-        <span className="rounded-full bg-soft px-2 py-0.5 text-[11px] tabular-nums">{detalhe}</span>
+        <span className="rounded-full bg-soft px-2 py-0.5 text-xs tabular-nums">{detalhe}</span>
       </div>
       <Money value={valor} className={cx('text-xl sm:text-2xl', tom === 'primary' && 'text-primary', tom === 'good' && 'text-good')} />
     </div>
@@ -247,7 +247,7 @@ function RodizioCard({
       <CardTitle
         icon={<Repeat size={18} />}
         extra={
-          <button type="button" onClick={onEditar} className="rounded-lg p-1.5 text-muted hover:bg-soft hover:text-ink" title="Editar rodízio">
+          <button type="button" onClick={onEditar} className="rounded-lg p-1.5 max-sm:p-3 text-muted hover:bg-soft hover:text-ink" title="Editar rodízio">
             <Pencil size={15} />
           </button>
         }
@@ -273,7 +273,7 @@ function RodizioCard({
               disabled={finance.busy}
               onClick={() => finance.actions.toggleRecebido(item)}
               title="Desfazer"
-              className="flex items-center gap-1 rounded-full bg-good px-2.5 py-1 text-xs font-semibold text-white"
+              className="flex items-center gap-1 rounded-full bg-good px-2.5 py-1 max-sm:py-3 text-xs font-semibold text-white"
             >
               <Check size={13} strokeWidth={3} /> Recebido
             </button>
@@ -295,7 +295,7 @@ function RodizioCard({
             const eu = !!p && p.toLowerCase() === r.eu.toLowerCase()
             return (
               <li key={m} className={cx('rounded-xl px-2 py-1.5 text-center', eu ? 'bg-soft' : 'border border-line')}>
-                <div className="text-[10px] text-faint uppercase">{mesCurto(m)}</div>
+                <div className="text-xs text-faint uppercase">{mesCurto(m)}</div>
                 <div className={cx('truncate text-xs font-semibold', eu ? 'text-muted' : 'text-ink')}>{p ? (eu ? 'Você' : p) : '—'}</div>
               </li>
             )
@@ -414,7 +414,7 @@ function RodizioModal({ alvo, model, mes, finance, onClose }: { alvo: Rodizio | 
               <div key={m} className="flex items-center gap-2 rounded-xl border border-line px-2 py-1.5">
                 <span className="w-5 text-center text-xs text-faint tabular-nums">{i + 1}</span>
                 <span className="flex-1 truncate text-sm font-medium">
-                  {m} {m === eu && <span className="ml-1 rounded-full bg-soft px-1.5 py-px text-[10px] text-muted">você</span>}
+                  {m} {m === eu && <span className="ml-1 rounded-full bg-soft px-1.5 py-px text-xs text-muted">você</span>}
                 </span>
                 <IconeBtn label="Subir" onClick={() => mover(i, -1)} disabled={i === 0}>
                   <ArrowUp size={14} />
@@ -469,7 +469,7 @@ function RodizioModal({ alvo, model, mes, finance, onClose }: { alvo: Rodizio | 
             {Array.from({ length: Math.max(6, membros.length) }, (_, k) => addMeses(mes, k)).map((m) => {
               const p = vezDoRodizio(previa, m)
               return (
-                <span key={m} className={cx('rounded-lg px-2 py-1 text-[11px] font-medium', p === eu ? 'bg-soft text-muted' : 'bg-primary-soft text-primary')}>
+                <span key={m} className={cx('rounded-lg px-2 py-1 text-xs font-medium', p === eu ? 'bg-soft text-muted' : 'bg-primary-soft text-primary')}>
                   {mesCurto(m)} · {p === eu ? 'você' : p}
                 </span>
               )
@@ -549,7 +549,7 @@ function PorMes({ pendentes, mes }: { pendentes: ItemReceber[]; mes: string }) {
       <div className="scroll-thin overflow-x-auto pb-2">
         <table className="w-full min-w-max border-separate border-spacing-0 text-sm tabular-nums">
           <thead>
-            <tr className="text-[11px] font-semibold text-muted uppercase">
+            <tr className="text-xs font-semibold text-muted uppercase">
               <th className="sticky left-0 z-10 bg-card px-5 py-2 text-left sm:px-6">Pessoa</th>
               {colunas.map((c) => (
                 <th key={c.id} className={cx('px-3 py-2 text-right whitespace-nowrap', c.tom)}>
@@ -662,7 +662,7 @@ function Pessoa({
               onClick={() => setEditando(true)}
               title="Editar nome"
               aria-label={`Editar nome de ${pessoa}`}
-              className="-ml-1.5 shrink-0 rounded-lg p-2 text-faint hover:bg-soft hover:text-ink sm:p-1.5"
+              className="-ml-1.5 shrink-0 rounded-lg p-3 text-faint hover:bg-soft hover:text-ink sm:p-1.5"
             >
               <Pencil size={14} />
             </button>
@@ -689,7 +689,7 @@ function Pessoa({
         <div className="border-t border-line px-3 pt-1 pb-2">
           {meses.map((m) => (
             <div key={m}>
-              <div className={cx('px-1 pt-2 pb-1 text-[11px] font-semibold uppercase', m < atraso ? 'text-warn' : m === mes ? 'text-primary' : 'text-faint')}>
+              <div className={cx('px-1 pt-2 pb-1 text-xs font-semibold uppercase', m < atraso ? 'text-warn' : m === mes ? 'text-primary' : 'text-faint')}>
                 {mesCurto(m)}
                 {m < atraso ? ' · atrasado' : m === mes ? ' · este mês' : ''}
               </div>
@@ -701,8 +701,8 @@ function Pessoa({
                       <span className="min-w-0 flex-1 truncate text-sm">
                         {r.descricao}
                         {r.data && <span className="ml-1.5 text-xs text-faint">{dataCurta(r.data)}</span>}
-                        {r.origem.startsWith('rodizio:') && <span className="ml-1.5 rounded-full bg-primary-soft px-1.5 py-px text-[10px] text-primary">rodízio</span>}
-                        {r.valor < 0 && <span className="ml-1.5 rounded-full bg-good-soft px-1.5 py-px text-[10px] text-good">abate</span>}
+                        {r.origem.startsWith('rodizio:') && <span className="ml-1.5 rounded-full bg-primary-soft px-1.5 py-px text-xs text-primary">rodízio</span>}
+                        {r.valor < 0 && <span className="ml-1.5 rounded-full bg-good-soft px-1.5 py-px text-xs text-good">abate</span>}
                       </span>
                       <span className={cx('text-sm tabular-nums', r.valor < 0 ? 'text-good' : 'text-ink')}>
                         {r.valor < 0 ? '−' : ''}R$ {fmt(Math.abs(r.valor))}
@@ -713,11 +713,11 @@ function Pessoa({
                             type="button"
                             onClick={() => finance.actions.excluirReceber([r])}
                             disabled={finance.busy}
-                            className="rounded-md bg-bad px-2 py-0.5 text-[11px] font-semibold text-white"
+                            className="rounded-md bg-bad px-2 py-0.5 text-xs font-semibold text-white"
                           >
                             Excluir
                           </button>
-                          <button type="button" onClick={() => setConfirmar(null)} className="rounded-md px-1.5 py-0.5 text-[11px] text-muted hover:bg-soft">
+                          <button type="button" onClick={() => setConfirmar(null)} className="rounded-md px-1.5 py-0.5 text-xs text-muted hover:bg-soft">
                             Não
                           </button>
                         </span>
@@ -728,7 +728,7 @@ function Pessoa({
                               type="button"
                               onClick={() => setConfirmar(r.id)}
                               title="Excluir"
-                              className="rounded-full p-1 text-faint opacity-0 transition group-hover:opacity-100 hover:text-bad focus-visible:opacity-100"
+                              className="rounded-full p-1 max-sm:p-3 text-faint opacity-0 transition group-hover:opacity-100 hover:text-bad focus-visible:opacity-100"
                             >
                               <Trash2 size={13} />
                             </button>
@@ -738,7 +738,7 @@ function Pessoa({
                             disabled={finance.busy}
                             onClick={() => finance.actions.toggleRecebido(r)}
                             title="Marcar como recebido"
-                            className="flex size-6 items-center justify-center rounded-full border border-line text-faint transition hover:border-good hover:bg-good-soft hover:text-good"
+                            className="tap flex size-6 items-center justify-center rounded-full border border-line text-faint transition hover:border-good hover:bg-good-soft hover:text-good"
                           >
                             <Check size={13} strokeWidth={3} />
                           </button>
@@ -935,7 +935,7 @@ function Modal({ titulo, children, onClose, onSubmit }: { titulo: string; childr
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold">{titulo}</h2>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-muted hover:bg-soft" aria-label="Fechar">
+          <button type="button" onClick={onClose} className="rounded-full p-1.5 max-sm:p-3 text-muted hover:bg-soft" aria-label="Fechar">
             <X size={18} />
           </button>
         </div>
@@ -953,7 +953,7 @@ function IconeBtn({ label, onClick, disabled, children }: { label: string; onCli
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="rounded-md p-1 text-muted hover:bg-soft hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent"
+      className="rounded-md p-1 max-sm:p-3 text-muted hover:bg-soft hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent"
     >
       {children}
     </button>

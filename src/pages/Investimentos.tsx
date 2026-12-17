@@ -68,7 +68,7 @@ function Resumo({ titulo, valor, detalhe, tom }: { titulo: string; valor: number
         <span>{titulo}</span>
         <span
           className={cx(
-            'rounded-full px-2 py-0.5 text-[11px] tabular-nums',
+            'rounded-full px-2 py-0.5 text-xs tabular-nums',
             tom === 'warn' ? 'bg-warn-soft text-warn' : tom === 'good' ? 'bg-good-soft text-good' : 'bg-soft',
           )}
         >
@@ -169,7 +169,7 @@ function EditorMes({
       {meta > 0 && (
         <div className="mb-4">
           <div className="h-1.5 overflow-hidden rounded-full bg-soft">
-            <div className={cx('h-full rounded-full transition-all', total >= meta ? 'bg-good' : 'bg-primary')} style={{ width: `${Math.max(0, Math.min(100, (total / meta) * 100))}%` }} />
+            <div className={cx('h-full rounded-full transition-[width]', total >= meta ? 'bg-good' : 'bg-primary')} style={{ width: `${Math.max(0, Math.min(100, (total / meta) * 100))}%` }} />
           </div>
           <div className="mt-1.5 flex justify-between text-xs text-muted">
             <span>
@@ -202,7 +202,7 @@ function EditorMes({
         <>
           {/* uma grade só para cabeçalho e linhas: as colunas ficam alinhadas e o "Tipo" ocupa o que precisa */}
           <ul className="space-y-2 sm:grid sm:grid-cols-[minmax(0,1.4fr)_auto_minmax(0,1fr)_2rem] sm:gap-2 sm:space-y-0">
-            <li className="hidden px-1 text-[11px] font-medium text-faint sm:col-span-4 sm:grid sm:grid-cols-subgrid" aria-hidden>
+            <li className="hidden px-1 text-xs font-medium text-faint sm:col-span-4 sm:grid sm:grid-cols-subgrid" aria-hidden>
             <span>Destino</span>
             <span>Tipo</span>
             <span>Valor</span>
@@ -239,7 +239,7 @@ function EditorMes({
               </li>
             ))}
           </ul>
-          <button type="button" onClick={nova} className="mt-3 flex items-center gap-1.5 rounded-lg px-1 py-1 text-sm font-semibold text-primary hover:underline">
+          <button type="button" onClick={nova} className="mt-3 flex items-center gap-1.5 rounded-lg px-1 py-1 max-sm:py-3 text-sm font-semibold text-primary hover:underline">
             <Plus size={15} /> Adicionar destino
           </button>
         </>
@@ -270,7 +270,7 @@ function TipoMov({ resgate, onChange }: { resgate: boolean; onChange: (r: boolea
       onClick={() => onChange(r)}
       aria-pressed={resgate === r}
       className={cx(
-        'flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition',
+        'flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition max-sm:py-3',
         resgate === r ? (r ? 'bg-card text-bad shadow-sm' : 'bg-card text-good shadow-sm') : 'text-muted hover:text-ink',
       )}
     >
@@ -382,7 +382,7 @@ function Divisao({ model, finance, cor }: { model: Model; finance: Finance; cor:
               type="button"
               onClick={() => usar(m.pcts)}
               aria-pressed={ativo(m.pcts)}
-              className={cx('rounded-full px-2.5 py-1 font-semibold tabular-nums', ativo(m.pcts) ? 'bg-primary-soft text-primary' : 'bg-soft text-muted hover:text-ink')}
+              className={cx('rounded-full px-2.5 py-1 max-sm:py-3 font-semibold tabular-nums', ativo(m.pcts) ? 'bg-primary-soft text-primary' : 'bg-soft text-muted hover:text-ink')}
             >
               {m.nome}
             </button>
@@ -473,7 +473,7 @@ function Destinos({ model, mes, cor }: { model: Model; mes: string; cor: (d: str
                     >
                       <div className="h-full rounded-full" style={{ width: `${pctMeta * 100}%`, background: cor(d.nome) }} />
                     </div>
-                    <div className="mt-1 flex justify-between gap-2 text-[11px] text-muted tabular-nums">
+                    <div className="mt-1 flex justify-between gap-2 text-xs text-muted tabular-nums">
                       <span className={cx(falta === 0 && 'font-semibold text-good')}>
                         {falta === 0 ? 'Meta atingida' : `${Math.round(pctMeta * 100)}% da meta${m?.meses ? ` (${String(m.meses).replace('.', ',')} salários)` : ''}`}
                       </span>
@@ -482,7 +482,7 @@ function Destinos({ model, mes, cor }: { model: Model; mes: string; cor: (d: str
                   </>
                 )}
 
-                {meta === null && <div className="text-[11px] text-muted">Sem meta</div>}
+                {meta === null && <div className="text-xs text-muted">Sem meta</div>}
               </li>
             )
           })}
@@ -535,11 +535,11 @@ function PorMes({
       <CardTitle
         extra={
           <div className="flex items-center gap-0.5 rounded-xl bg-soft p-0.5">
-            <button type="button" onClick={() => setAno(ano - 1)} className="rounded-lg p-1 text-muted hover:bg-card hover:text-ink" aria-label="Ano anterior">
+            <button type="button" onClick={() => setAno(ano - 1)} className="rounded-lg p-1 max-sm:p-3 text-muted hover:bg-card hover:text-ink" aria-label="Ano anterior">
               <ChevronLeft size={16} />
             </button>
             <span className="w-11 text-center text-sm font-semibold tabular-nums">{ano}</span>
-            <button type="button" onClick={() => setAno(ano + 1)} className="rounded-lg p-1 text-muted hover:bg-card hover:text-ink" aria-label="Próximo ano">
+            <button type="button" onClick={() => setAno(ano + 1)} className="rounded-lg p-1 max-sm:p-3 text-muted hover:bg-card hover:text-ink" aria-label="Próximo ano">
               <ChevronRight size={16} />
             </button>
           </div>
@@ -617,7 +617,7 @@ function PorMes({
               })}
             </div>
           </div>
-          <div className="mt-1.5 grid grid-cols-12 gap-1 text-center text-[10px] sm:gap-2 sm:text-[11px]">
+          <div className="mt-1.5 grid grid-cols-12 gap-1 text-center text-xs sm:gap-2 sm:text-xs">
             {MESES.map((m, i) => (
               <span key={m} className={cx(i === mesSel ? 'font-bold text-primary' : mesDoAno(ano, i) > mesAtual() ? 'text-faint' : 'text-muted')}>
                 {m.slice(0, 3)}
@@ -642,7 +642,7 @@ function PorMes({
             type="button"
             onClick={() => setTabela(!tabela)}
             aria-expanded={tabela}
-            className="mt-4 flex items-center gap-1 text-xs font-semibold text-muted hover:text-ink"
+            className="mt-4 flex items-center gap-1 text-xs font-semibold text-muted hover:text-ink max-sm:py-3"
           >
             <ChevronDown size={14} className={cx('transition', tabela && 'rotate-180')} />
             {tabela ? 'Esconder tabela' : 'Ver tabela por destino'}

@@ -151,13 +151,13 @@ export function Config({ model, finance, dark, setDark }: { model: Model; financ
               role="switch"
               aria-checked={dark}
               onClick={() => setDark(!dark)}
-              className={cx('relative h-6 w-11 rounded-full transition', dark ? 'bg-primary' : 'bg-line')}
+              className={cx('tap h-6 w-11 rounded-full transition', dark ? 'bg-primary' : 'bg-line')}
             >
-              <span className={cx('absolute top-0.5 size-5 rounded-full bg-white shadow transition-all', dark ? 'left-5.5' : 'left-0.5')} />
+              <span className={cx('absolute top-0.5 size-5 rounded-full bg-white shadow transition-[left]', dark ? 'left-5.5' : 'left-0.5')} />
             </button>
           </div>
           <Limites model={model} finance={finance} />
-          <a href={SPREADSHEET_URL} target="_blank" rel="noreferrer" className="mt-3 flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
+          <a href={SPREADSHEET_URL} target="_blank" rel="noreferrer" className="mt-3 flex items-center gap-2 text-sm font-semibold text-primary hover:underline max-sm:py-3">
             <ExternalLink size={16} /> Abrir planilha de dados
           </a>
         </Card>
@@ -323,7 +323,7 @@ function FormaCard({
           </div>
           <span
             className={cx(
-              'mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium',
+              'mt-0.5 inline-block rounded-full px-2 py-0.5 text-xs font-medium',
               cartao ? 'bg-primary-soft text-primary' : 'bg-soft text-muted',
             )}
           >
@@ -345,8 +345,8 @@ function FormaCard({
           {limite ? (
             <>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-[11px] text-muted">Limite livre</span>
-                <span className="text-[11px] text-muted">de R$ {fmt(limite.limite)}</span>
+                <span className="text-xs text-muted">Limite livre</span>
+                <span className="text-xs text-muted">de R$ {fmt(limite.limite)}</span>
               </div>
               <div className={cx('text-sm font-semibold', limite.livre < 0 ? 'text-bad' : 'text-ink')}>R$ {fmt(limite.livre)}</div>
               <Bar
@@ -358,7 +358,7 @@ function FormaCard({
             </>
           ) : (
             <div className="flex items-baseline justify-between">
-              <span className="text-[11px] text-muted">Limite</span>
+              <span className="text-xs text-muted">Limite</span>
               <span className="text-sm text-faint">não definido</span>
             </div>
           )}
@@ -371,9 +371,9 @@ function FormaCard({
 function Info({ rotulo, valor, detalhe }: { rotulo: string; valor: string | null; detalhe?: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] text-muted">{rotulo}</dt>
+      <dt className="text-xs text-muted">{rotulo}</dt>
       <dd className={cx('truncate text-sm font-semibold', !valor && 'font-normal text-faint')}>{valor ?? 'não definido'}</dd>
-      {detalhe && <dd className="truncate text-[11px] text-faint">{detalhe}</dd>}
+      {detalhe && <dd className="truncate text-xs text-faint">{detalhe}</dd>}
     </div>
   )
 }
@@ -422,14 +422,14 @@ function Acoes({ onEditar, onExcluir, emUso, busy }: { onEditar: () => void; onE
     )
   return (
     <div className="flex shrink-0">
-      <button onClick={onEditar} className="rounded-lg p-2 text-muted hover:bg-soft hover:text-ink" title="Editar">
+      <button onClick={onEditar} className="rounded-lg p-2 max-sm:p-3 text-muted hover:bg-soft hover:text-ink" title="Editar">
         <Pencil size={15} />
       </button>
       <button
         onClick={() => setConfirmar(true)}
         disabled={emUso > 0}
         title={emUso > 0 ? 'Em uso: renomeie em vez de excluir' : 'Excluir'}
-        className="rounded-lg p-2 text-faint hover:bg-bad-soft hover:text-bad disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-faint"
+        className="rounded-lg p-2 max-sm:p-3 text-faint hover:bg-bad-soft hover:text-bad disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-faint"
       >
         <Trash2 size={15} />
       </button>
@@ -497,7 +497,7 @@ function CategoriaLinha({
               disabled={busy}
               onClick={() => onUsar(sug.valor)}
               title="Definir esta sugestão como orçamento mensal"
-              className="shrink-0 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-primary hover:brightness-95 disabled:opacity-50"
+              className="shrink-0 rounded-full bg-primary-soft px-2.5 py-0.5 max-sm:py-3 text-xs font-semibold whitespace-nowrap text-primary hover:brightness-95 disabled:opacity-50"
             >
               Usar R$ {fmt(sug.valor)}
             </button>
@@ -518,7 +518,7 @@ function CategoriaLinha({
               )}
             </div>
             <div
-              className="mt-1 flex flex-wrap gap-x-1 text-[11px] text-muted tabular-nums"
+              className="mt-1 flex flex-wrap gap-x-1 text-xs text-muted tabular-nums"
               title={`Mediana dos gastos avulsos dos últimos ${sug.meses} meses (sem fixos e parcelas)`}
             >
               <span>costuma gastar ~R$ {fmt(sug.valor)}</span>
@@ -667,7 +667,7 @@ function ConfigModal({
       >
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-bold">{TITULOS[edit.tab][r ? 1 : 0]}</h2>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-muted hover:bg-soft" aria-label="Fechar">
+          <button type="button" onClick={onClose} className="rounded-full p-1.5 max-sm:p-3 text-muted hover:bg-soft" aria-label="Fechar">
             <X size={18} />
           </button>
         </div>

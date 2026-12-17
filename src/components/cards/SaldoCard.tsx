@@ -299,7 +299,7 @@ function Historico({ pontos, mes }: { pontos: PontoHistorico[]; mes: string }) {
                 <span
                   className={cx(
                     'absolute inset-x-0 text-center whitespace-nowrap tabular-nums',
-                    atual ? 'text-xs font-bold' : 'text-[10px] font-semibold',
+                    atual ? 'text-xs font-bold' : 'text-xs font-semibold',
                     saldo >= 0 ? 'text-good' : 'text-bad',
                   )}
                   style={{ bottom: `calc(${topo}% + 6px)` }}
@@ -310,7 +310,7 @@ function Historico({ pontos, mes }: { pontos: PontoHistorico[]; mes: string }) {
                 <div className="w-full max-w-6 rounded-t bg-good" style={{ height: `${h(p.entradas)}%` }} />
                 <div className="w-full max-w-6 rounded-t bg-seg-2" style={{ height: `${h(p.saidas)}%` }} />
               </div>
-              <div className={cx('flex h-8 items-center justify-center text-[11px] whitespace-nowrap', atual ? 'font-bold text-primary' : 'text-muted')}>
+              <div className={cx('flex h-8 items-center justify-center text-xs whitespace-nowrap', atual ? 'font-bold text-primary' : 'text-muted')}>
                 {mesCurto(p.mes)}
               </div>
             </div>

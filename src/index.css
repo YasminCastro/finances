@@ -141,3 +141,38 @@ body {
     padding-block: 0.7rem;
   }
 }
+
+/* Foco visível para teclado em qualquer controle (inclusive os botões do kit.tsx) */
+:where(button, a, [role='button'], summary):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Área de toque de 44px no celular sem mexer no layout: a caixa invisível estica além do controle */
+.tap {
+  position: relative;
+}
+.tap::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: max(100%, 44px);
+  transform: translateY(-50%);
+}
+@media (min-width: 640px) {
+  .tap::after {
+    display: none;
+  }
+}

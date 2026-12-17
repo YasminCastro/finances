@@ -164,11 +164,11 @@ function MonthGrid({ value, onSelect }: { value: string; onSelect: (v: string) =
   return (
     <div className="w-64 p-3">
       <div className="mb-3 flex items-center justify-between">
-        <Button variant="ghost" size="icon" className="size-8" onClick={() => setAno(ano - 1)} aria-label="Ano anterior">
+        <Button variant="ghost" size="icon" className="tap size-8" onClick={() => setAno(ano - 1)} aria-label="Ano anterior">
           <ChevronLeft className="size-4" />
         </Button>
         <span className="text-sm font-semibold">{ano}</span>
-        <Button variant="ghost" size="icon" className="size-8" onClick={() => setAno(ano + 1)} aria-label="Próximo ano">
+        <Button variant="ghost" size="icon" className="tap size-8" onClick={() => setAno(ano + 1)} aria-label="Próximo ano">
           <ChevronRight className="size-4" />
         </Button>
       </div>

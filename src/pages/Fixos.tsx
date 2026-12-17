@@ -115,7 +115,7 @@ function Encerradas({ series }: { series: Serie<VersaoFixa>[] }) {
   if (!series.length) return null
   return (
     <div className="mt-5 border-t border-line pt-3">
-      <button onClick={() => setVer(!ver)} className="text-xs font-semibold text-muted hover:text-ink">
+      <button onClick={() => setVer(!ver)} className="text-xs font-semibold text-muted hover:text-ink max-sm:py-3">
         {ver ? 'Esconder' : 'Ver'} encerradas ({series.length})
       </button>
       {ver && (
@@ -240,7 +240,7 @@ function Linha({
       <div className={cx('text-sm font-semibold whitespace-nowrap tabular-nums', ajuste && 'text-muted line-through')}>R$ {fmt(valorMostrado)}</div>
       <button
         onClick={onEditar}
-        className="rounded-lg p-1.5 text-faint transition hover:bg-soft hover:text-ink lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
+        className="rounded-lg p-1.5 max-sm:p-3 text-faint transition hover:bg-soft hover:text-ink lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
         title="Editar"
         aria-label={`Editar ${v.descricao}`}
       >
@@ -271,7 +271,7 @@ function Tag({ children, tone }: { children: ReactNode; tone: 'primary' | 'warn'
   return (
     <span
       className={cx(
-        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold',
+        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold',
         tone === 'primary' ? 'bg-primary-soft text-primary' : 'bg-warn-soft text-warn',
       )}
     >
@@ -370,7 +370,7 @@ function FixoModal({ alvo, model, mes, finance, onClose }: { alvo: Alvo; model: 
           <h2 className="text-lg font-bold">
             {novo ? (conta ? 'Nova conta fixa' : 'Nova entrada fixa') : `Editar ${base?.descricao ?? ''}`}
           </h2>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-muted hover:bg-soft" aria-label="Fechar">
+          <button type="button" onClick={onClose} className="rounded-full p-1.5 max-sm:p-3 text-muted hover:bg-soft" aria-label="Fechar">
             <X size={18} />
           </button>
         </div>

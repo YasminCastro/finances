@@ -55,7 +55,7 @@ export function InvestimentosCard({ model, mes }: { model: Model; mes: string })
             >
               <div className={cx('h-full rounded-full', pctMes >= 1 ? 'bg-good' : 'bg-primary')} style={{ width: `${Math.min(1, pctMes) * 100}%` }} />
             </div>
-            <div className={cx('mt-1 text-[11px] tabular-nums', pctMes >= 1 ? 'font-semibold text-good' : 'text-muted')}>
+            <div className={cx('mt-1 text-xs tabular-nums', pctMes >= 1 ? 'font-semibold text-good' : 'text-muted')}>
               {pctMes >= 1 ? 'Meta do mês atingida' : investido <= 0 ? 'Nada investido ainda' : `${Math.round(pctMes * 100)}% da meta do mês · faltam ${brl(metaMes - investido)}`}
             </div>
           </>
@@ -93,12 +93,12 @@ export function InvestimentosCard({ model, mes }: { model: Model; mes: string })
                     >
                       <div className="h-full rounded-full" style={{ width: `${p * 100}%`, background: cor }} />
                     </div>
-                    <div className={cx('mt-1 text-[11px] tabular-nums', p >= 1 ? 'font-semibold text-good' : 'text-muted')}>
+                    <div className={cx('mt-1 text-xs tabular-nums', p >= 1 ? 'font-semibold text-good' : 'text-muted')}>
                       {p >= 1 ? 'Meta atingida' : `${Math.round(p * 100)}% da meta · faltam ${brl(meta - d.valor)}`}
                     </div>
                   </>
                 ) : (
-                  <div className="text-[11px] text-muted">Sem meta</div>
+                  <div className="text-xs text-muted">Sem meta</div>
                 )}
               </li>
             )

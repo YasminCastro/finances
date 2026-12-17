@@ -294,7 +294,7 @@ export function AddModal({
                 <span
                   key={m}
                   className={cx(
-                    'rounded-lg px-2 py-1 text-[11px] font-medium tabular-nums',
+                    'rounded-lg px-2 py-1 text-xs font-medium tabular-nums',
                     k === 0 ? 'bg-primary text-white' : 'bg-soft text-muted',
                   )}
                 >
@@ -423,7 +423,7 @@ export function AddModal({
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold">Adicionar</h2>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-muted hover:bg-soft" aria-label="Fechar">
+          <button type="button" onClick={onClose} className="rounded-full p-1.5 max-sm:p-3 text-muted hover:bg-soft" aria-label="Fechar">
             <X size={18} />
           </button>
         </div>
@@ -434,7 +434,7 @@ export function AddModal({
               key={k.id}
               onClick={() => trocarTipo(k.id)}
               className={cx(
-                'shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                'shrink-0 rounded-full px-3 py-3.5 text-xs font-semibold transition sm:py-1.5',
                 kind === k.id ? 'bg-primary text-white' : 'bg-soft text-muted hover:text-ink',
               )}
             >

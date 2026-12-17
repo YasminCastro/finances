@@ -144,7 +144,7 @@ export function Salarios({ model, finance }: { model: Model; finance: Finance })
                       <span className="flex shrink-0 flex-col items-end gap-1">
                         <span className="text-sm font-bold whitespace-nowrap tabular-nums">R$ {fmt(s.valor)}</span>
                         {v !== null && (
-                          <span className={cx('rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums', v >= 0 ? 'bg-good-soft text-good' : 'bg-bad-soft text-bad')}>{pctTxt(v)}</span>
+                          <span className={cx('rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums', v >= 0 ? 'bg-good-soft text-good' : 'bg-bad-soft text-bad')}>{pctTxt(v)}</span>
                         )}
                       </span>
                     </button>
@@ -189,7 +189,7 @@ export function Salarios({ model, finance }: { model: Model; finance: Finance })
                             onClick={() => setEdit(s)}
                             aria-label={`Editar salário de ${dataBR(s.data)}`}
                             title="Editar"
-                            className="rounded-md p-1 text-muted opacity-60 group-hover:opacity-100 hover:bg-soft hover:text-ink"
+                            className="rounded-md p-1 max-sm:p-3 text-muted opacity-60 group-hover:opacity-100 hover:bg-soft hover:text-ink"
                           >
                             <Pencil size={15} />
                           </button>
@@ -294,7 +294,7 @@ function Grafico({ lista }: { lista: Salario[] }) {
       <CardTitle extra={<span className="text-xs text-muted">faixas = empresas · toque nos pontos</span>}>Evolução salarial</CardTitle>
       <div className="flex gap-2">
         {/* eixo y */}
-        <div className="relative w-14 shrink-0 text-right text-[10px] text-muted tabular-nums" style={{ height: 260 }}>
+        <div className="relative w-14 shrink-0 text-right text-xs text-muted tabular-nums" style={{ height: 260 }}>
           {ticks.map((t) => (
             <span key={t} className="absolute right-0 -translate-y-1/2" style={{ top: `${y(t)}%` }}>
               {t >= 1000 ? `${(t / 1000).toLocaleString('pt-BR')} mil` : t}
@@ -310,7 +310,7 @@ function Grafico({ lista }: { lista: Salario[] }) {
                 className={cx('absolute inset-y-0 border-l border-dashed border-line', k % 2 ? 'bg-soft/40' : 'bg-transparent')}
                 style={{ left: `${x(f.de)}%`, width: `${x(f.ate) - x(f.de)}%` }}
               >
-                <span className="absolute top-1 left-1.5 max-w-full truncate pr-1 text-[10px] font-semibold text-faint">{f.empresa}</span>
+                <span className="absolute top-1 left-1.5 max-w-full truncate pr-1 text-xs font-semibold text-faint">{f.empresa}</span>
               </div>
             ))}
             {/* grade */}
@@ -332,11 +332,11 @@ function Grafico({ lista }: { lista: Salario[] }) {
                 onFocus={() => setFoco(k)}
                 onBlur={() => setFoco(null)}
                 aria-label={`${dataBR(s.data)}: ${brl(s.valor)} · ${s.cargo} · ${s.empresa}`}
-                className="group absolute -translate-x-1/2 -translate-y-1/2 p-2"
+                className="group absolute -translate-x-1/2 -translate-y-1/2 p-2 max-sm:p-3.5"
                 style={{ left: `${x(s.data)}%`, top: `${y(s.valor)}%` }}
               >
                 <span className={cx('block size-3 rounded-full border-2 border-card bg-primary transition-transform', foco === k && 'scale-150')} />
-                <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 text-[10px] font-semibold whitespace-nowrap text-ink tabular-nums">
+                <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 text-xs font-semibold whitespace-nowrap text-ink tabular-nums">
                   {fmt(s.valor).replace(/,00$/, '')}
                 </span>
               </button>
@@ -364,7 +364,7 @@ function Grafico({ lista }: { lista: Salario[] }) {
             )}
           </div>
           {/* eixo x: anos */}
-          <div className="relative mt-1 h-4 text-[10px] text-muted">
+          <div className="relative mt-1 h-4 text-xs text-muted">
             {anos.map((a) => (
               <span key={a} className="absolute -translate-x-1/2 tabular-nums" style={{ left: `${x(a)}%` }}>
                 {a.slice(0, 4)}
@@ -638,7 +638,7 @@ function Modal({ titulo, children, onClose, onSubmit }: { titulo: string; childr
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold">{titulo}</h2>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-muted hover:bg-soft" aria-label="Fechar">
+          <button type="button" onClick={onClose} className="rounded-full p-1.5 max-sm:p-3 text-muted hover:bg-soft" aria-label="Fechar">
             <X size={18} />
           </button>
         </div>

@@ -110,12 +110,12 @@ export function Importados({ model, finance }: { model: Model; finance: Finance 
               setVerIgnorados(ig)
             }}
             className={cx(
-              'flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-sm font-semibold transition',
+              'flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-sm font-semibold transition max-sm:py-3',
               verIgnorados === ig ? 'bg-primary-soft text-primary' : 'text-muted hover:text-ink',
             )}
           >
             {ig ? 'Ignoradas' : 'Para revisar'}
-            <span className="rounded-full bg-soft px-2 py-0.5 text-[11px] text-muted tabular-nums">{contagem(ig ? 'ignorado' : 'pendente')}</span>
+            <span className="rounded-full bg-soft px-2 py-0.5 text-xs text-muted tabular-nums">{contagem(ig ? 'ignorado' : 'pendente')}</span>
           </button>
         ))}
       </div>
@@ -159,7 +159,7 @@ export function Importados({ model, finance }: { model: Model; finance: Finance 
                 Selecionar todas
               </label>
               <div className="text-right">
-                <div className="text-[11px] font-medium text-muted">Total</div>
+                <div className="text-xs font-medium text-muted">Total</div>
                 <Money value={soma(itens)} className="text-lg" />
               </div>
             </div>
@@ -275,13 +275,13 @@ function Linha({
           <span className={cx('text-sm font-semibold whitespace-nowrap tabular-nums', p.valor < 0 ? 'text-good' : 'text-ink')}>{brl(p.valor)}</span>
           {repetido ? (
             <span
-              className="rounded-full bg-warn-soft px-1.5 py-px text-[10px] leading-4 font-medium whitespace-nowrap text-warn"
+              className="rounded-full bg-warn-soft px-1.5 py-px text-xs leading-4 font-medium whitespace-nowrap text-warn"
               title={`Parece ser: ${repetido.descricao} (${brl(repetido.valor)}, ${mesCurto(repetido.mes_ref)})`}
             >
               já lançada?
             </span>
           ) : parc.total > 0 ? (
-            <span className="rounded-full bg-soft px-1.5 py-px text-[10px] leading-4 font-medium whitespace-nowrap text-muted">
+            <span className="rounded-full bg-soft px-1.5 py-px text-xs leading-4 font-medium whitespace-nowrap text-muted">
               parcela {parc.parcela}/{parc.total}
             </span>
           ) : null}
@@ -373,7 +373,7 @@ function Revisao({ model, finance, p, onClose }: { model: Model; finance: Financ
               {dataCurta(p.data)} · {p.descricao} · {p.cartao}
             </p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-muted hover:bg-soft" aria-label="Fechar">
+          <button type="button" onClick={onClose} className="rounded-full p-1.5 max-sm:p-3 text-muted hover:bg-soft" aria-label="Fechar">
             <X size={18} />
           </button>
         </div>

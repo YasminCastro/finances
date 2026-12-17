@@ -210,11 +210,11 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
                   {acima && <AlertTriangle className="size-3.5" aria-hidden />}
                   {t.label}
                 </span>
-                <span className="rounded-full bg-soft px-2 py-0.5 text-[11px] text-muted tabular-nums">{t.qtd}</span>
+                <span className="rounded-full bg-soft px-2 py-0.5 text-xs text-muted tabular-nums">{t.qtd}</span>
               </div>
               <Money value={t.seu} className={cx('text-[19px] sm:text-2xl', acima && 'text-bad')} />
               {t.outros > 0.004 && (
-                <div className="mt-0.5 text-[11px] text-muted tabular-nums" title={`Total com a parte dos outros: R$ ${fmt(t.total)}`}>
+                <div className="mt-0.5 text-xs text-muted tabular-nums" title={`Total com a parte dos outros: R$ ${fmt(t.total)}`}>
                   + R$ {fmt(t.outros)} de outras pessoas
                 </div>
               )}
@@ -226,7 +226,7 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
                       style={{ width: `${Math.min(100, (al.pct / al.limite) * 100)}%` }}
                     />
                   </div>
-                  <div className={cx('mt-1 text-[11px] tabular-nums', regra === 'bad' ? 'font-medium text-bad' : regra === 'warn' ? 'text-warn' : 'text-muted')}>
+                  <div className={cx('mt-1 text-xs tabular-nums', regra === 'bad' ? 'font-medium text-bad' : regra === 'warn' ? 'text-warn' : 'text-muted')}>
                     {Math.round(al.pct * 100)}% do salário · limite {Math.round(al.limite * 100)}%
                     {acima && ` · ${fmt(al.total - salario * al.limite)} acima`}
                   </div>
@@ -251,7 +251,7 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
               </p>
             </div>
             <div className="shrink-0 text-right">
-              <div className="text-[11px] font-medium text-muted">Total</div>
+              <div className="text-xs font-medium text-muted">Total</div>
               <Money value={total} className="text-lg" />
             </div>
           </div>
@@ -272,7 +272,7 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
                   type="button"
                   onClick={() => setQ('')}
                   aria-label="Limpar busca"
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-faint hover:bg-soft hover:text-ink"
+                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 max-sm:p-2.5 text-faint hover:bg-soft hover:text-ink"
                 >
                   <X size={14} />
                 </button>
@@ -445,11 +445,11 @@ function Item({ l, model, cobrancas, deles, onEdit }: { l: Lancamento; model: Mo
         >
           R$ {fmt(deles > 0 ? suaParte : l.valor)}
         </span>
-        {deles > 0 && <span className="text-[10px] leading-4 whitespace-nowrap text-muted tabular-nums">de R$ {fmt(l.valor)}</span>}
+        {deles > 0 && <span className="text-xs leading-4 whitespace-nowrap text-muted tabular-nums">de R$ {fmt(l.valor)}</span>}
         {tag && (
           <span
             className={cx(
-              'rounded-full border px-1.5 py-px text-[10px] leading-4 font-medium whitespace-nowrap',
+              'rounded-full border px-1.5 py-px text-xs leading-4 font-medium whitespace-nowrap',
               TOM[tag.tom],
               tag.tracejada && 'border-dashed border-current/40 bg-transparent',
             )}
@@ -486,7 +486,7 @@ function Entradas({ model, mes, itens, total, onEdit }: { model: Model; mes: str
           </p>
         </div>
         <div className="shrink-0 text-right">
-          <div className="text-[11px] font-medium text-muted">Total</div>
+          <div className="text-xs font-medium text-muted">Total</div>
           <Money value={total} className="text-lg text-good" />
         </div>
       </div>
@@ -518,7 +518,7 @@ function Entradas({ model, mes, itens, total, onEdit }: { model: Model; mes: str
                     <span className={cx('text-sm font-semibold whitespace-nowrap tabular-nums', aConfirmar ? 'text-muted' : 'text-good')}>R$ {fmt(e.valor)}</span>
                     <span
                       className={cx(
-                        'rounded-full border px-1.5 py-px text-[10px] leading-4 font-medium whitespace-nowrap',
+                        'rounded-full border px-1.5 py-px text-xs leading-4 font-medium whitespace-nowrap',
                         fixa ? TOM.primary : TOM.muted,
                         aConfirmar && 'border-dashed border-current/40 bg-transparent',
                       )}

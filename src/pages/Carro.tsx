@@ -164,7 +164,7 @@ function Resumo({ titulo, valor, detalhe, tom }: { titulo: string; valor: number
     <div className="rounded-3xl border border-line bg-card p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-5">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-medium text-muted">
         <span>{titulo}</span>
-        <span className={cx('rounded-full px-2 py-0.5 text-[11px] tabular-nums', tom === 'warn' ? 'bg-warn-soft text-warn' : 'bg-soft')}>{detalhe}</span>
+        <span className={cx('rounded-full px-2 py-0.5 text-xs tabular-nums', tom === 'warn' ? 'bg-warn-soft text-warn' : 'bg-soft')}>{detalhe}</span>
       </div>
       <Money value={valor} className={cx('text-xl sm:text-2xl', tom === 'primary' && 'text-primary')} />
     </div>
@@ -202,11 +202,11 @@ function CustosPorMes({
         icon={<Car size={18} />}
         extra={
           <div className="flex items-center gap-0.5 rounded-xl bg-soft p-0.5">
-            <button type="button" onClick={() => setAno(ano - 1)} className="rounded-lg p-1 text-muted hover:bg-card hover:text-ink" aria-label="Ano anterior">
+            <button type="button" onClick={() => setAno(ano - 1)} className="rounded-lg p-1 max-sm:p-3 text-muted hover:bg-card hover:text-ink" aria-label="Ano anterior">
               <ChevronLeft size={16} />
             </button>
             <span className="w-11 text-center text-sm font-semibold tabular-nums">{ano}</span>
-            <button type="button" onClick={() => setAno(ano + 1)} className="rounded-lg p-1 text-muted hover:bg-card hover:text-ink" aria-label="Próximo ano">
+            <button type="button" onClick={() => setAno(ano + 1)} className="rounded-lg p-1 max-sm:p-3 text-muted hover:bg-card hover:text-ink" aria-label="Próximo ano">
               <ChevronRight size={16} />
             </button>
           </div>
@@ -244,7 +244,7 @@ function CustosPorMes({
                       <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-soft">
                         <span className="block h-full rounded-full" style={{ width: `${(total / custos.total) * 100}%`, background: COR_CUSTO[c] }} />
                       </span>
-                      <span className="w-24 shrink-0 text-right text-[11px] text-muted tabular-nums">
+                      <span className="w-24 shrink-0 text-right text-xs text-muted tabular-nums">
                         {Math.round((total / custos.total) * 100)}% · {fmt(media)}/mês
                       </span>
                     </span>
@@ -257,7 +257,7 @@ function CustosPorMes({
             type="button"
             onClick={() => setTabela(!tabela)}
             aria-expanded={tabela}
-            className="mt-4 flex items-center gap-1 text-xs font-semibold text-muted hover:text-ink"
+            className="mt-4 flex items-center gap-1 text-xs font-semibold text-muted hover:text-ink max-sm:py-3"
           >
             <ChevronDown size={14} className={cx('transition', tabela && 'rotate-180')} />
             {tabela ? 'Esconder tabela' : 'Ver tabela mês a mês'}
@@ -375,7 +375,7 @@ function Grafico({
         </div>
 
         {/* meses */}
-        <div className="mt-1.5 grid grid-cols-12 gap-1 text-center text-[10px] sm:gap-2 sm:text-[11px]">
+        <div className="mt-1.5 grid grid-cols-12 gap-1 text-center text-xs sm:gap-2 sm:text-xs">
           {MESES.map((m, i) => (
             <span key={m} className={cx(i === mesSel ? 'font-bold text-primary' : futuro(i) ? 'text-faint' : 'text-muted')}>
               {m.slice(0, 3)}
@@ -406,7 +406,7 @@ function TabelaMeses({ custos, tipos, mesSel, mediaDe }: { custos: Custos; tipos
     <div className="scroll-thin mt-3 overflow-x-auto">
       <table className="w-full min-w-max border-separate border-spacing-0 text-xs tabular-nums sm:text-sm">
         <thead>
-          <tr className="text-[11px] font-semibold text-muted uppercase">
+          <tr className="text-xs font-semibold text-muted uppercase">
             <th className="sticky left-0 z-10 bg-card py-2 pr-3 text-left">Tipo</th>
             {MESES.map((m, i) => (
               <th key={m} className={cx('px-2.5 py-2 text-right', i === mesSel && 'text-primary')}>
@@ -538,7 +538,7 @@ function NasTrocas({ model, l, onVirarTroca, onVerTroca }: { model: Model; l: La
         onClick={() => onVerTroca(ligada)}
         title={`Nas trocas: ${ligada.item}`}
         aria-label={`Abrir troca ${ligada.item}`}
-        className="shrink-0 rounded-md p-1 text-primary hover:bg-soft"
+        className="shrink-0 rounded-md p-1 max-sm:p-3 text-primary hover:bg-soft"
       >
         <Wrench size={14} />
       </button>
@@ -580,7 +580,7 @@ function TipoCusto({
       ]}
       gatilho={() => (
         <span
-          className={cx('inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold transition', !disabled && 'hover:brightness-95')}
+          className={cx('inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold transition', !disabled && 'hover:brightness-95')}
           style={{ background: `color-mix(in srgb, ${COR_CUSTO[custo]} 14%, transparent)`, color: COR_CUSTO[custo] }}
           title={!l.row ? (l.projetado ? 'Conta fixa prevista' : 'Parcela estimada') : l.carro ? 'Escolhido por você' : 'Deduzido pela descrição'}
         >
@@ -742,7 +742,7 @@ function Trocas({ model, onNova, onEditar, onImportar }: { model: Model; onNova:
                   Próximas manutenções
                 </h3>
                 {pendentes > 0 && (
-                  <span className="rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-semibold text-warn">
+                  <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn">
                     {pendentes} {pendentes === 1 ? 'pede atenção' : 'pedem atenção'}
                   </span>
                 )}
@@ -772,7 +772,7 @@ function Trocas({ model, onNova, onEditar, onImportar }: { model: Model; onNova:
                               .join(' · ')}
                           </span>
                         </span>
-                        <span className={cx('shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold', NIVEL[nivel].chip)}>{NIVEL[nivel].label}</span>
+                        <span className={cx('shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold', NIVEL[nivel].chip)}>{NIVEL[nivel].label}</span>
                       </span>
                       <span className="block h-1 w-full overflow-hidden rounded-full bg-line" aria-hidden>
                         <span className="block h-full rounded-full" style={{ width: `${Math.max(4, feito * 100)}%`, background: NIVEL[nivel].barra }} />
@@ -808,7 +808,7 @@ function Trocas({ model, onNova, onEditar, onImportar }: { model: Model; onNova:
                     onClick={() => setFiltro(c)}
                     aria-pressed={filtro === c}
                     className={cx(
-                      'flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition',
+                      'flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 max-sm:py-3 text-xs font-semibold transition',
                       filtro === c ? 'border-primary bg-primary-soft text-primary' : 'border-line text-muted hover:bg-soft hover:text-ink',
                     )}
                   >
@@ -994,13 +994,13 @@ function TrocaModal({
                     key={label}
                     type="button"
                     onClick={() => set('proxima_data')(somarMesesData(data, n as number))}
-                    className="rounded-full bg-soft px-2 py-0.5 text-[11px] font-semibold text-muted hover:text-ink"
+                    className="rounded-full bg-soft px-2 py-0.5 text-xs font-semibold text-muted hover:text-ink"
                   >
                     {label}
                   </button>
                 ))}
                 {f.proxima_data && (
-                  <button type="button" onClick={() => set('proxima_data')('')} className="rounded-full px-2 py-0.5 text-[11px] text-faint hover:text-ink">
+                  <button type="button" onClick={() => set('proxima_data')('')} className="rounded-full px-2 py-0.5 text-xs text-faint hover:text-ink">
                     limpar
                   </button>
                 )}
@@ -1211,7 +1211,7 @@ function Modal({ titulo, children, onClose, onSubmit }: { titulo: string; childr
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold">{titulo}</h2>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-muted hover:bg-soft" aria-label="Fechar">
+          <button type="button" onClick={onClose} className="rounded-full p-1.5 max-sm:p-3 text-muted hover:bg-soft" aria-label="Fechar">
             <X size={18} />
           </button>
         </div>
@@ -1223,7 +1223,7 @@ function Modal({ titulo, children, onClose, onSubmit }: { titulo: string; childr
 
 function IconeBtn({ label, onClick, children, className }: { label: string; onClick: () => void; children: ReactNode; className?: string }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} title={label} className={cx('rounded-md p-1 text-muted hover:bg-soft hover:text-ink', className)}>
+    <button type="button" onClick={onClick} aria-label={label} title={label} className={cx('rounded-md p-1 max-sm:p-3 text-muted hover:bg-soft hover:text-ink', className)}>
       {children}
     </button>
   )

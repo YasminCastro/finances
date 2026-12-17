@@ -42,7 +42,7 @@ export function ParcelasCard({ model, mes, itens }: { model: Model; mes: string;
           </div>
 
           {/* situação em relação ao limite e o que alivia */}
-          <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+          <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-semibold">
             {limite > 0 && (
               <span className={cx('rounded-full px-2.5 py-1', acima ? 'bg-bad-soft text-bad' : 'bg-good-soft text-good')}>
                 {Math.round(pctSalario * 100)}% do salário · limite {Math.round((model.limites.parcela || 0) * 100)}%
@@ -58,7 +58,7 @@ export function ParcelasCard({ model, mes, itens }: { model: Model; mes: string;
 
           <Grafico serie={serie} max={max} limite={limite} mes={mes} />
           {ultimo && ultimo.mes !== serie[serie.length - 1].mes && (
-            <div className="mt-1 text-[11px] text-muted">Sem parcelas a partir de {mesCurto(addMeses(ultimo.mes, 1))}.</div>
+            <div className="mt-1 text-xs text-muted">Sem parcelas a partir de {mesCurto(addMeses(ultimo.mes, 1))}.</div>
           )}
         </div>
 
@@ -83,7 +83,7 @@ export function ParcelasCard({ model, mes, itens }: { model: Model; mes: string;
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      {rest === 1 && <span className="rounded-full bg-good-soft px-2 py-0.5 text-[10px] font-semibold text-good">última</span>}
+                      {rest === 1 && <span className="rounded-full bg-good-soft px-2 py-0.5 text-xs font-semibold text-good">última</span>}
                       <span className="text-sm font-bold whitespace-nowrap tabular-nums">R$ {fmt(l.valor)}</span>
                     </div>
                   </li>
@@ -107,7 +107,7 @@ function Grafico({ serie, max, limite, mes }: { serie: { mes: string; valor: num
       {limite > 0 && (
         <div className="pointer-events-none absolute inset-x-0 top-5 bottom-6" aria-hidden>
           <div className="absolute inset-x-0 border-t border-dashed border-bad/50" style={{ bottom: `${y(limite)}%` }}>
-            <span className="absolute -top-4 right-0 bg-card pl-1 text-[10px] font-semibold text-bad/80">limite</span>
+            <span className="absolute -top-4 right-0 bg-card pl-1 text-xs font-semibold text-bad/80">limite</span>
           </div>
         </div>
       )}
@@ -119,7 +119,7 @@ function Grafico({ serie, max, limite, mes }: { serie: { mes: string; valor: num
             <div className="relative mt-5 flex flex-1 items-end justify-center">
               <span
                 className={cx(
-                  'absolute inset-x-[-8px] text-center text-[10px] font-semibold whitespace-nowrap tabular-nums transition-opacity',
+                  'absolute inset-x-[-8px] text-center text-xs font-semibold whitespace-nowrap tabular-nums transition-opacity',
                   atual ? 'text-ink opacity-100' : 'text-muted opacity-0 group-hover:opacity-100',
                 )}
                 style={{ bottom: `calc(${h}% + 3px)` }}
@@ -131,7 +131,7 @@ function Grafico({ serie, max, limite, mes }: { serie: { mes: string; valor: num
                 style={{ height: `${h}%` }}
               />
             </div>
-            <div className={cx('flex h-6 items-center justify-center text-[10px]', atual ? 'font-bold text-primary' : 'text-muted')}>
+            <div className={cx('flex h-6 items-center justify-center text-xs', atual ? 'font-bold text-primary' : 'text-muted')}>
               {mesCurto(s.mes, false)}
             </div>
           </div>

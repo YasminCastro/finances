@@ -54,7 +54,7 @@ export function CategoriasCard({ cats }: { cats: CategoriaResumo[] }) {
           <span className="text-xs font-semibold text-muted">
             {cats.length} {cats.length === 1 ? 'categoria' : 'categorias'}
           </span>
-          <div className="flex gap-0.5 rounded-full bg-soft p-0.5 text-[11px]" role="group" aria-label="Ordenar categorias">
+          <div className="flex gap-0.5 rounded-full bg-soft p-0.5 text-xs" role="group" aria-label="Ordenar categorias">
             {ORDENS.map((o) => (
               <button
                 key={o.id}
@@ -103,7 +103,7 @@ export function CategoriasCard({ cats }: { cats: CategoriaResumo[] }) {
                   />
                 )}
               </div>
-              <div className="mt-1 flex justify-between gap-2 text-[11px] text-muted tabular-nums">
+              <div className="mt-1 flex justify-between gap-2 text-xs text-muted tabular-nums">
                 <span>{c.gasto > 0 ? `${pctTotal < 1 ? '<1' : Math.round(pctTotal)}% do total` : 'nada gasto'}</span>
                 {temMeta ? (
                   over ? (

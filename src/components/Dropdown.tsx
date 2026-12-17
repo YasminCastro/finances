@@ -110,7 +110,7 @@ export function Dropdown({
           onKeyDown={onKeyDownTrigger}
           className={
             gatilho
-              ? cn('outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-default', className)
+              ? cn('tap outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-default', className)
               : cn(
                   'flex w-full items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2.5 text-left text-sm text-ink outline-none transition focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50',
                   className,

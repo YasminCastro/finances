@@ -72,7 +72,7 @@ export function AdiantarParcelas({
   return (
     <form onSubmit={submit}>
       <div className="mb-5 flex items-center gap-2">
-        <button type="button" onClick={onVoltar} className="rounded-full p-1.5 text-muted hover:bg-soft" aria-label="Voltar">
+        <button type="button" onClick={onVoltar} className="rounded-full p-1.5 max-sm:p-3 text-muted hover:bg-soft" aria-label="Voltar">
           <ArrowLeft size={18} />
         </button>
         <div>
@@ -117,7 +117,7 @@ export function AdiantarParcelas({
                   return (
                     <span
                       key={m}
-                      className={cx('rounded-lg px-2 py-1 text-[11px] font-medium', m === mes ? 'bg-primary text-white' : 'bg-soft text-muted')}
+                      className={cx('rounded-lg px-2 py-1 text-xs font-medium', m === mes ? 'bg-primary text-white' : 'bg-soft text-muted')}
                     >
                       {mesCurto(m)}
                       {n > 1 && ` · ${n} parcelas`}

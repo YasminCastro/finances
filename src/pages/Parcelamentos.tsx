@@ -141,7 +141,7 @@ export function Parcelamentos({ model, mes }: { model: Model; mes: string }) {
                 <tr>
                   <th className="sticky left-0 z-20 w-36 max-w-36 min-w-36 border-r border-b border-line bg-card px-3 py-3 text-left align-bottom sm:w-56 sm:max-w-none sm:min-w-56 sm:px-4">
                     <div className="text-xs font-medium text-muted">Compra</div>
-                    <div className="mt-1 text-[11px] font-normal text-faint">total por mês →</div>
+                    <div className="mt-1 text-xs font-normal text-faint">total por mês →</div>
                   </th>
                   {meses.map((m, k) => {
                     const v = totais[k]
@@ -151,7 +151,7 @@ export function Parcelamentos({ model, mes }: { model: Model; mes: string }) {
                         <div className="flex flex-col items-center gap-1">
                           <span
                             className={cx(
-                              'rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap',
+                              'rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap',
                               atual ? 'bg-primary-soft text-primary' : 'text-muted',
                             )}
                           >

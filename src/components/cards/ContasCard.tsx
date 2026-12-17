@@ -144,7 +144,7 @@ function Filtro({ ativo, onClick, children }: { ativo: boolean; onClick: () => v
       onClick={onClick}
       aria-pressed={ativo}
       className={cx(
-        'shrink-0 rounded-full px-3 py-1.5 font-semibold whitespace-nowrap tabular-nums transition-colors sm:px-2.5 sm:py-1',
+        'shrink-0 rounded-full px-3 py-3.5 font-semibold whitespace-nowrap tabular-nums transition-colors sm:px-2.5 sm:py-1',
         ativo ? 'bg-primary-soft text-primary' : 'bg-soft text-muted hover:text-ink',
       )}
     >

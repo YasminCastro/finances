@@ -108,7 +108,7 @@ export function SemanasCard({
                       />
                     )}
                   </div>
-                  <div className="mt-1 flex justify-between gap-2 text-[11px] text-muted tabular-nums">
+                  <div className="mt-1 flex justify-between gap-2 text-xs text-muted tabular-nums">
                     <span>
                       {futura ? 'previsão' : s.itens.length ? `${s.itens.length} ${s.itens.length === 1 ? 'lançamento' : 'lançamentos'}` : 'nada gasto'}
                       {s.dias !== 7 && ` · ${s.dias} dias`}
@@ -125,7 +125,7 @@ export function SemanasCard({
           })}
         </ul>
       )}
-      <p className="mt-auto pt-3 text-[11px] text-muted">
+      <p className="mt-auto pt-3 text-xs text-muted">
         Clique numa semana para filtrar o painel.
         {media > 0 && ` O tracinho marca a média (${brl(media)}).`}
       </p>

@@ -158,7 +158,7 @@ export function Dashboard({ model, mes: ref, setMes: setRef }: { model: Model; m
                 type="button"
                 aria-pressed={periodo === id}
                 onClick={() => setPeriodo(id)}
-                className={cx('rounded-full px-3 py-1.5 font-semibold transition-colors', periodo === id ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink')}
+                className={cx('tap rounded-full px-3 py-1.5 font-semibold transition-colors', periodo === id ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink')}
               >
                 {label}
               </button>
@@ -308,7 +308,7 @@ function SemanaChip({ ativo, onClick, children }: { ativo: boolean; onClick: () 
       onClick={onClick}
       aria-pressed={ativo}
       className={cx(
-        'shrink-0 rounded-full px-3 py-1.5 font-semibold whitespace-nowrap tabular-nums transition-colors',
+        'shrink-0 rounded-full px-3 py-3.5 sm:py-1.5 font-semibold whitespace-nowrap tabular-nums transition-colors',
         ativo ? 'bg-primary-soft text-primary' : 'bg-soft text-muted hover:text-ink',
       )}
     >
@@ -354,7 +354,7 @@ function Kpi({
     <Card className={cx('!p-4', className)}>
       <div className="text-xs font-semibold text-muted">{label}</div>
       <Money value={valor} className="mt-1.5 text-2xl" tone={tom} />
-      <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-muted tabular-nums">
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted tabular-nums">
         {dif !== null && Math.abs(dif) >= 0.005 && (
           <span className={cx('flex items-center font-semibold', bom ? 'text-good' : 'text-bad')}>
             {subiu ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
@@ -404,7 +404,7 @@ function Fluxo({ dados, selecionados, hojeMes, filtrando }: { dados: DadosMes[];
                 {!filtrando && (
                   <span
                     className={cx(
-                      'absolute inset-x-[-6px] text-center text-[10px] font-semibold whitespace-nowrap tabular-nums',
+                      'absolute inset-x-[-6px] text-center text-xs font-semibold whitespace-nowrap tabular-nums',
                       saldo >= 0 ? 'text-good' : 'text-bad',
                       muitos && !sel && 'opacity-0 group-hover:opacity-100',
                     )}
@@ -427,14 +427,14 @@ function Fluxo({ dados, selecionados, hojeMes, filtrando }: { dados: DadosMes[];
                   )}
                 </div>
               </div>
-              <div className={cx('flex h-7 items-center justify-center text-[10px] whitespace-nowrap sm:text-[11px]', sel ? 'font-bold text-primary' : 'text-muted')}>
+              <div className={cx('flex h-7 items-center justify-center text-xs whitespace-nowrap sm:text-xs', sel ? 'font-bold text-primary' : 'text-muted')}>
                 {mesCurto(d.mes, !muitos)}
               </div>
             </div>
           )
         })}
       </div>
-      <p className="mt-2 text-[11px] text-muted">Toque (ou passe o mouse) num mês para ver o detalhe. Meses futuros aparecem mais claros (previsão).</p>
+      <p className="mt-2 text-xs text-muted">Toque (ou passe o mouse) num mês para ver o detalhe. Meses futuros aparecem mais claros (previsão).</p>
     </Card>
   )
 }
@@ -496,7 +496,7 @@ function SaidasPorMes({
                 {d.saidas > 0 && (
                   <span
                     className={cx(
-                      'absolute inset-x-[-8px] text-center text-[10px] font-semibold whitespace-nowrap text-ink tabular-nums sm:text-[11px]',
+                      'absolute inset-x-[-8px] text-center text-xs font-semibold whitespace-nowrap text-ink tabular-nums sm:text-xs',
                       muitos && !sel && 'max-sm:opacity-0 max-sm:group-hover:opacity-100',
                     )}
                     style={{ bottom: `calc(${(d.saidas / max) * 100}% + 3px)` }}
@@ -509,14 +509,14 @@ function SaidasPorMes({
                   style={{ height: `${d.saidas > 0 ? Math.max(1, (d.saidas / max) * 100) : 0}%` }}
                 />
               </div>
-              <div className={cx('flex h-7 items-center justify-center text-[10px] whitespace-nowrap sm:text-[11px]', sel ? 'font-bold text-primary' : 'text-muted')}>
+              <div className={cx('flex h-7 items-center justify-center text-xs whitespace-nowrap sm:text-xs', sel ? 'font-bold text-primary' : 'text-muted')}>
                 {mesCurto(d.mes, !muitos)}
               </div>
             </div>
           )
         })}
       </div>
-      <p className="mt-2 text-[11px] text-muted">
+      <p className="mt-2 text-xs text-muted">
         Quanto saiu em cada mês (fixos, parcelas e gastos). A linha tracejada é o salário médio por mês nesses meses (média das entradas fixas): barra acima dela = mês em que saiu mais do que o salário. Meses futuros aparecem mais claros (previsão).
       </p>
     </Card>
@@ -574,7 +574,7 @@ function Categorias({
                   <div className="h-1.5 overflow-hidden rounded-full bg-soft">
                     <div className="h-full rounded-full" style={{ width: `${(c.valor / max) * 100}%`, background: c.cor }} />
                   </div>
-                  <div className="mt-0.5 flex justify-between text-[11px] text-muted tabular-nums">
+                  <div className="mt-0.5 flex justify-between text-xs text-muted tabular-nums">
                     <span>{total > 0 ? `${Math.max(1, Math.round((c.valor / total) * 100))}% das saídas` : ''}</span>
                     {dif !== null && Math.abs(dif) >= 0.01 && (
                       <span className={cx('font-semibold', dif > 0 ? 'text-bad' : 'text-good')}>
@@ -589,7 +589,7 @@ function Categorias({
           })}
         </ul>
       )}
-      <p className="mt-2 text-[11px] text-muted">Clique numa categoria para filtrar o painel. ▲▼ comparam com o período anterior.</p>
+      <p className="mt-2 text-xs text-muted">Clique numa categoria para filtrar o painel. ▲▼ comparam com o período anterior.</p>
     </Card>
   )
 }
@@ -681,7 +681,7 @@ function Estabelecimentos({
                   <div className="h-1.5 overflow-hidden rounded-full bg-soft">
                     <div className="h-full rounded-full bg-primary" style={{ width: `${(e.valor / max) * 100}%` }} />
                   </div>
-                  <div className="mt-0.5 flex justify-between gap-2 text-[11px] text-muted tabular-nums">
+                  <div className="mt-0.5 flex justify-between gap-2 text-xs text-muted tabular-nums">
                     <span className="truncate">
                       {e.compras} {e.compras === 1 ? 'compra' : 'compras'}
                       {e.compras > 1 && ` · média R$ ${fmt(e.valor / e.compras)}`}
@@ -700,7 +700,7 @@ function Estabelecimentos({
           })}
         </ul>
       )}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <span>
           Clique num estabelecimento para filtrar o painel. % = parte das saídas; ▲▼ comparam com o período anterior.
           {semEstabelecimento > 0 && ` Gastos e parcelas sem estabelecimento: R$ ${fmt(semEstabelecimento)}.`}
@@ -732,7 +732,7 @@ function MapaCategorias({ model, dados, hojeMes }: { model: Model; dados: DadosM
         <Empty>Sem saídas no período.</Empty>
       ) : (
         <div className="scroll-thin max-h-96 overflow-auto">
-          <table className="w-full border-separate border-spacing-[3px] text-[11px]">
+          <table className="w-full border-separate border-spacing-[3px] text-xs">
             <thead className="sticky top-0 z-10 bg-card">
               <tr>
                 <th className="sticky left-0 bg-card" />
@@ -810,15 +810,15 @@ function Reserva({ model, meses, selecionados, hojeMes }: { model: Model; meses:
       {/* entrou, saiu e o que sobrou no período */}
       <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
         <div className="rounded-xl bg-soft/70 px-2 py-2">
-          <dt className="text-[11px] text-muted">Aportes</dt>
+          <dt className="text-xs text-muted">Aportes</dt>
           <dd className="text-sm font-bold text-good tabular-nums">+{fmt(aportes)}</dd>
         </div>
         <div className="rounded-xl bg-soft/70 px-2 py-2">
-          <dt className="text-[11px] text-muted">Resgates</dt>
+          <dt className="text-xs text-muted">Resgates</dt>
           <dd className={cx('text-sm font-bold tabular-nums', resgates > 0 ? 'text-bad' : 'text-muted')}>{resgates > 0 ? `−${fmt(resgates)}` : '0,00'}</dd>
         </div>
         <div className="rounded-xl bg-soft/70 px-2 py-2">
-          <dt className="text-[11px] text-muted">Líquido</dt>
+          <dt className="text-xs text-muted">Líquido</dt>
           <dd className={cx('text-sm font-bold tabular-nums', liquido < 0 ? 'text-bad' : 'text-ink')}>
             {liquido < 0 ? '−' : '+'}
             {fmt(Math.abs(liquido))}
@@ -828,7 +828,7 @@ function Reserva({ model, meses, selecionados, hojeMes }: { model: Model; meses:
 
       {/* mês a mês: aporte para cima, resgate para baixo */}
       <div className="mt-4">
-        <div className="mb-1 flex items-center justify-between text-[11px] text-muted">
+        <div className="mb-1 flex items-center justify-between text-xs text-muted">
           <span className="font-semibold">Mês a mês</span>
           <span className="flex gap-3">
             <Legenda cor="var(--color-good)">Aporte</Legenda>
@@ -860,7 +860,7 @@ function Reserva({ model, meses, selecionados, hojeMes }: { model: Model; meses:
         </div>
         <div className="mt-1 flex gap-1">
           {porMes.map((p) => (
-            <div key={p.mes} className={cx('min-w-0 flex-1 overflow-hidden text-center text-muted', muitos ? 'text-[9px]' : 'text-[10px]')}>
+            <div key={p.mes} className={cx('min-w-0 flex-1 overflow-hidden text-center text-muted', muitos ? 'text-xs' : 'text-xs')}>
               {mesCurto(p.mes, false)}
             </div>
           ))}

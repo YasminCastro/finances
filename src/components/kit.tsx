@@ -87,7 +87,7 @@ export function Button({
       onClick={onClick}
       disabled={disabled}
       className={cx(
-        'inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50',
+        'tap inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50',
         styles,
         className,
       )}
@@ -101,7 +101,7 @@ export function Bar({ value, max, color = 'var(--color-primary)', className }: {
   const w = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0
   return (
     <div className={cx('h-2 overflow-hidden rounded-full bg-soft', className)}>
-      <div className="h-full rounded-full transition-all" style={{ width: `${w}%`, background: color }} />
+      <div className="h-full rounded-full transition-[width]" style={{ width: `${w}%`, background: color }} />
     </div>
   )
 }
