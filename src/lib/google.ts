@@ -206,6 +206,7 @@ export const TABS = [
   'carro_trocas',
   'rodizios',
   'salarios',
+  'pendentes',
 ] as const
 export type Tab = (typeof TABS)[number]
 
@@ -216,6 +217,8 @@ const AUTO_CREATE: Partial<Record<Tab, string[]>> = {
   rodizios: ['id', 'nome', 'membros', 'eu', 'mes_inicio', 'valor', 'fixo_id'],
   salarios: ['id', 'data_inicio', 'salario', 'empresa', 'cargo', 'motivo'],
   carro_trocas: ['id', 'data', 'item', 'categoria', 'observacao', 'km', 'proxima_data', 'proxima_km', 'custo', 'lancamento_id'],
+  // preenchida pelo script apps-script/importar-cartao.gs
+  pendentes: ['id', 'data', 'descricao', 'valor', 'forma_pagamento', 'cartao', 'parcela', 'total_parcelas', 'data_compra', 'situacao', 'categoria_banco'],
 }
 
 /** Colunas que o app acrescenta no fim do cabeçalho se ainda não existirem. */
@@ -228,6 +231,7 @@ const AUTO_COLUMNS: Partial<Record<Tab, string[]>> = {
   destinos_investimento: ['percentual', 'meta', 'meta_meses'],
   a_receber: ['origem', 'tipo', 'recebido_em', 'data'],
   entradas: ['origem'],
+  pendentes: ['categoria_banco'],
 }
 
 export type Cell = string | number
@@ -411,6 +415,7 @@ const REFERENCIAS: Partial<Record<Tab, [Tab, string][]>> = {
     ['lancamentos', 'forma_pagamento'],
     ['fixos', 'forma_pagamento'],
     ['parcelamentos', 'forma_pagamento'],
+    ['pendentes', 'forma_pagamento'],
   ],
   categorias: [
     ['lancamentos', 'categoria'],

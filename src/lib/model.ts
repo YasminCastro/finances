@@ -319,8 +319,27 @@ export function corCategoria(model: Model, nome: string) {
   return model.categorias.find((c) => c.nome.toLowerCase() === nome.toLowerCase())?.cor ?? '#94a3b8'
 }
 
+/** Compra importada do cartão, esperando revisão (aba pendentes). */
+export interface Pendente {
+  id: string
+  data: string
+  descricao: string
+  valor: number
+  forma_pagamento: string
+  /** nome e final do cartão no banco */
+  cartao: string
+  parcela: number
+  total_parcelas: number
+  data_compra: string
+  /** categoria que o banco (Pluggy) atribuiu, em inglês; pode vir vazia */
+  categoria_banco: string
+  situacao: 'pendente' | 'lancado' | 'ignorado'
+  row: Row
+}
+
 export interface Model {
   db: DB
+  pendentes: Pendente[]
   lancamentos: Lancamento[]
   fixos: Fixo[]
   entradas: Entrada[]
@@ -413,6 +432,22 @@ export function buildModel(db: DB): Model {
   const lancPorId = new Map(lancamentos.map((l) => [l.id, l]))
   return {
     db,
+    pendentes: (t.pendentes ?? [])
+      .filter((r) => str(r.id))
+      .map((r) => ({
+        id: str(r.id),
+        data: normData(r.data),
+        descricao: str(r.descricao),
+        valor: num(r.valor),
+        forma_pagamento: str(r.forma_pagamento),
+        cartao: str(r.cartao),
+        parcela: num(r.parcela),
+        total_parcelas: num(r.total_parcelas),
+        data_compra: normData(r.data_compra),
+        categoria_banco: str(r.categoria_banco),
+        situacao: (['lancado', 'ignorado'].includes(str(r.situacao)) ? str(r.situacao) : 'pendente') as Pendente['situacao'],
+        row: r,
+      })),
     lancamentos: datarParcelas([...lancamentos, ...parcelasEstimadas(lancamentos)]),
     fixos: t.fixos
       .filter((r) => str(r.descricao))

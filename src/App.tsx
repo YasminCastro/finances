@@ -1,4 +1,4 @@
-import { BarChart3, Car, TrendingUp, ChevronDown, PiggyBank, ChevronLeft, ChevronRight, HandCoins, Layers, LayoutDashboard, LayoutGrid, List, LoaderCircle, LogOut, Moon, Plus, RefreshCw, Repeat, Settings, Sun, X } from 'lucide-react'
+import { BarChart3, Car, CreditCard, TrendingUp, ChevronDown, PiggyBank, ChevronLeft, ChevronRight, HandCoins, Layers, LayoutDashboard, LayoutGrid, List, LoaderCircle, LogOut, Moon, Plus, RefreshCw, Repeat, Settings, Sun, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { AddModal } from './components/AddModal'
@@ -19,12 +19,14 @@ import { Carro } from './pages/Carro'
 import { Investimentos } from './pages/Investimentos'
 import { Dashboard } from './pages/Dashboard'
 import { Salarios } from './pages/Salarios'
+import { Importados } from './pages/Importados'
 
-type Page = 'overview' | 'dashboard' | 'lancamentos' | 'fixos' | 'parcelamentos' | 'receber' | 'carro' | 'salarios' | 'investimentos' | 'config'
+type Page = 'overview' | 'dashboard' | 'lancamentos' | 'fixos' | 'parcelamentos' | 'receber' | 'carro' | 'salarios' | 'investimentos' | 'importados' | 'config'
 const PAGES: { id: Page; label: string; curto?: string; icon: ReactNode }[] = [
   { id: 'overview', label: 'Visão geral', icon: <LayoutDashboard size={18} /> },
   { id: 'dashboard', label: 'Painel', icon: <BarChart3 size={18} /> },
   { id: 'lancamentos', label: 'Lançamentos', icon: <List size={18} /> },
+  { id: 'importados', label: 'Importados', icon: <CreditCard size={18} /> },
   { id: 'fixos', label: 'Fixos', icon: <Repeat size={18} /> },
   { id: 'parcelamentos', label: 'Parcelas', icon: <Layers size={18} /> },
   { id: 'receber', label: 'A receber', icon: <HandCoins size={18} /> },
@@ -73,7 +75,8 @@ export default function App() {
     window.scrollTo({ top: 0 })
   }
   // páginas que não dependem do mês (ex.: Salários) não mostram o seletor de mês nem o Adicionar das finanças
-  const semMes = page === 'salarios'
+  const semMes = page === 'salarios' || page === 'importados'
+  const aRevisar = model?.pendentes.filter((p) => p.situacao === 'pendente').length ?? 0
 
   if (!token) return <Login onLogin={login} error={error} dark={dark} setDark={setDark} />
   if (semAcesso && !model)
@@ -173,6 +176,21 @@ export default function App() {
           </div>
         )}
 
+        {aRevisar > 0 && page !== 'importados' && (
+          <button
+            onClick={() => irPara('importados')}
+            className="group mb-4 flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-primary/30 bg-primary-soft p-3 text-left shadow-sm transition hover:border-primary hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none active:scale-[0.99]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-card text-primary">
+              <CreditCard size={18} />
+            </span>
+            <span className="min-w-0 flex-1 text-sm font-semibold text-ink">{aRevisar} compra(s) do cartão para revisar</span>
+            <span className="flex shrink-0 items-center gap-1 rounded-xl bg-primary py-2 pr-2 pl-3 text-xs font-semibold text-white group-hover:brightness-110">
+              Revisar <ChevronRight size={14} className="transition group-hover:translate-x-0.5" />
+            </span>
+          </button>
+        )}
+
         {!model ? (
           <div className="flex h-[60vh] items-center justify-center gap-3 text-muted">
             <LoaderCircle className="animate-spin" /> Carregando sua planilha…
@@ -181,6 +199,8 @@ export default function App() {
           <Overview model={model} mes={mes} finance={finance} />
         ) : page === 'dashboard' ? (
           <Dashboard model={model} mes={mes} setMes={setMes} />
+        ) : page === 'importados' ? (
+          <Importados model={model} finance={finance} />
         ) : page === 'fixos' ? (
           <Fixos model={model} mes={mes} finance={finance} />
         ) : page === 'parcelamentos' ? (

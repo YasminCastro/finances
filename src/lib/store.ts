@@ -19,8 +19,9 @@ import {
   updateRows,
 } from './google'
 import type { Cell, DB, Row, Tab } from './google'
+import { categoriaPelaDescricao, chaveCategoriaBanco } from './importados'
 import { buildModel, normMes, num, str, vigente } from './model'
-import type { Entrada, Fixo, Lancamento, Model, Receber, VersaoFixa } from './model'
+import type { Entrada, Fixo, Lancamento, Model, Pendente, Receber, VersaoFixa } from './model'
 
 export type TabFixa = 'fixos' | 'entradas_fixas'
 export type TabConfig = 'formas_pagamento' | 'categorias' | 'destinos_investimento'
@@ -197,8 +198,8 @@ export function useFinance() {
 
   const model: Model | null = useMemo(() => (db ? buildModel(db) : null), [db])
 
-  const actions = useMemo(
-    () => ({
+  const actions = useMemo(() => {
+    const acoes = {
       append: (tab: Tab, prefix: string, rows: Record<string, Cell>[]) =>
         run((t, d) => appendRows(t, d, tab, rows.map((r) => ({ id: newId(prefix), ...r })))),
 
@@ -583,9 +584,36 @@ export function useFinance() {
         run((t, d) => (row ? updateRow(t, d, 'rodizios', row, valores) : appendRows(t, d, 'rodizios', [{ id: newId('RZ'), ...valores }]))),
 
       excluirRodizio: (row: Row) => run((t, d) => deleteRows(t, d, 'rodizios', [row])),
-    }),
-    [run, model],
-  )
+    }
+
+    // ----- compras importadas do cartão -----
+    const situacaoPendentes = (ps: Pendente[], situacao: Pendente['situacao']) =>
+      run((t, d) => updateRows(t, d, 'pendentes', ps.map((p) => ({ row: p.row, patch: { situacao } }))))
+
+    return {
+      ...acoes,
+      situacaoPendentes,
+      /** Cria o lançamento (ou o parcelamento) e tira a compra da fila. */
+      aprovarPendente: async (
+        p: Pendente,
+        novo: { parcelado: NovoParcelado } | { gasto: Record<string, Cell>; cobranca?: Cobranca[] },
+        categoria: string,
+      ) => {
+        const ok = 'parcelado' in novo ? await acoes.addParcelado(novo.parcelado) : await acoes.addGasto(novo.gasto, novo.cobranca)
+        if (!ok) return false
+        return run(async (t, d) => {
+          await updateRows(t, d, 'pendentes', [{ row: p.row, patch: { situacao: 'lancado' } }])
+          // quando quem decidiu foi a descrição, a categoria do banco não serve de exemplo
+          if (!p.categoria_banco || (model && categoriaPelaDescricao(model, p.descricao))) return
+          // lembra a sua categoria para esta categoria do banco
+          const chave = chaveCategoriaBanco(p.categoria_banco)
+          const row = d.tables.ajustes.find((r) => str(r.chave) === chave)
+          if (row) await updateRow(t, d, 'ajustes', row, { valor: categoria })
+          else await appendRows(t, d, 'ajustes', [{ chave, valor: categoria }])
+        })
+      },
+    }
+  }, [run, model])
 
   return { token, model, loading, busy, error, setError, login, logout, reload, actions, semAcesso, liberar }
 }
