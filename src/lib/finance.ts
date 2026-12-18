@@ -695,7 +695,7 @@ export function receberPendente(model: Model) {
 }
 
 export function investimentosResumo(model: Model, ateMes: string) {
-  const ate = model.investimentos.filter((i) => i.mes_ref <= ateMes)
+  const ate = [...model.investimentos, ...model.rendimentos].filter((i) => i.mes_ref <= ateMes)
   const destinos = new Map<string, number>()
   for (const d of model.destinos) destinos.set(d, 0)
   for (const i of ate) destinos.set(i.destino, (destinos.get(i.destino) ?? 0) + i.valor)

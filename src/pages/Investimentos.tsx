@@ -1,11 +1,11 @@
-import { ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Copy, PiggyBank, Plus, Split, Trash2, Undo2 } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Copy, PiggyBank, Plus, RefreshCw, Split, Trash2, Undo2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button, Card, CardTitle, Money, cx, inputCls } from '../components/kit'
 import { Dropdown } from '../components/Dropdown'
 import { MoneyInput } from '../components/MoneyInput'
 import { MESES, addMeses, corDoDestino, fmt, hoje, investimentosResumo, mesAtual, mesCurto, metaDoDestino, salarioFixo } from '../lib/finance'
-import { num } from '../lib/model'
+import { RENDIMENTO, num } from '../lib/model'
 import type { Investimento, Model } from '../lib/model'
 import type { Cell, Row } from '../lib/google'
 import type { Finance } from '../lib/store'
@@ -51,7 +51,7 @@ export function Investimentos({ model, mes, setMes, finance }: { model: Model; m
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-5">
         <EditorMes key={`${mes}|${doMes.map((i) => `${i.id}:${i.valor}:${i.destino}:${i.descricao}`).join(',')}`} model={model} mes={mes} itens={doMes} meta={meta} finance={finance} cor={cor} />
         <div className="space-y-4 lg:col-span-2 lg:space-y-5">
-          <Destinos model={model} mes={mes} cor={cor} />
+          <Destinos key={mes} model={model} mes={mes} finance={finance} cor={cor} />
           <Divisao key={JSON.stringify(model.divisao)} model={model} finance={finance} cor={cor} />
         </div>
       </div>
@@ -143,17 +143,17 @@ function EditorMes({
   const mudou = alterar.length + novos.length + remover.length > 0
 
   const total = linhas.reduce((a, l) => a + valorDe(l), 0)
-  // aplica a divisão: os aportes viram uma linha por destino; resgates ficam como estão
+  // aplica a divisão: cada parte soma no aporte do destino (ou cria a linha); o resto fica como está
   const dividir = (valor: number) => {
     const partes = partesDaDivisao(model.divisao, valor)
     setLinhas((ls) => {
-      const resgates = ls.filter((l) => l.resgate)
-      const aportes = ls.filter((l) => !l.resgate)
-      const novas = partes.map(({ destino, valor: v }) => {
-        const existente = aportes.find((l) => l.destino === destino)
-        return { ...(existente ?? { key: `n${Math.random()}`, descricao: '', resgate: false }), destino, valor: fmt(v) }
-      })
-      return [...novas, ...resgates]
+      const novas = [...ls]
+      for (const { destino, valor: v } of partes) {
+        const i = novas.findIndex((l) => !l.resgate && l.destino === destino)
+        if (i < 0) novas.push({ key: `n${Math.random()}`, destino, valor: fmt(v), resgate: false, descricao: '' })
+        else novas[i] = { ...novas[i], valor: fmt(Math.round((num(novas[i].valor) + v) * 100) / 100) }
+      }
+      return novas
     })
   }
   const salvar = async () => {
@@ -181,7 +181,7 @@ function EditorMes({
       )}
 
       {somaDivisao(model.divisao) === 100 && (
-        <DividirValor key={mes} sugestao={Math.max(total, meta)} divisao={model.divisao} cor={cor} onAplicar={dividir} />
+        <DividirValor key={mes} sugestao={Math.round((meta - total) * 100) / 100} divisao={model.divisao} cor={cor} onAplicar={dividir} />
       )}
 
       {linhas.length === 0 ? (
@@ -236,6 +236,7 @@ function EditorMes({
                 <div className="order-4 col-span-2 sm:order-3 sm:col-span-1">
                   <MoneyInput value={l.valor} onChange={(valor) => set(l.key, { valor })} />
                 </div>
+                <Conta antes={original.get(l.key)} linha={l} temSalvo={inicial.length > 0} />
               </li>
             ))}
           </ul>
@@ -262,7 +263,19 @@ function EditorMes({
   )
 }
 
-/** Aporte (entra) ou resgate (sai) — dois botões em vez de digitar valor negativo. */
+/** O que já estava salvo mais o que está entrando agora, antes de salvar. */
+function Conta({ antes, linha, temSalvo }: { antes?: Linha; linha: Linha; temSalvo: boolean }) {
+  const salvo = antes ? valorDe(antes) : 0
+  const diferenca = Math.round((valorDe(linha) - salvo) * 100) / 100
+  if (!temSalvo || !diferenca) return null
+  return (
+    <p className="order-5 col-span-full text-right text-xs text-muted tabular-nums sm:pr-10">
+      já tinha {fmt(salvo)} <b className="font-semibold text-primary">{diferenca > 0 ? '+' : '−'} {fmt(Math.abs(diferenca))}</b>
+    </p>
+  )
+}
+
+/** Aporte (entra) ou resgate (sai) —dois botões em vez de digitar valor negativo. */
 function TipoMov({ resgate, onChange }: { resgate: boolean; onChange: (r: boolean) => void }) {
   const opc = (r: boolean, label: string, icone: ReactNode) => (
     <button
@@ -325,7 +338,14 @@ function DividirValor({
         <div className="w-36">
           <MoneyInput value={valor} onChange={setValor} />
         </div>
-        <Button onClick={() => onAplicar(v)} disabled={!(v > 0)}>
+        {/* limpa o campo para um segundo clique não somar de novo */}
+        <Button
+          onClick={() => {
+            onAplicar(v)
+            setValor('')
+          }}
+          disabled={!(v > 0)}
+        >
           Aplicar
         </Button>
       </div>
@@ -427,8 +447,11 @@ function Divisao({ model, finance, cor }: { model: Model; finance: Finance; cor:
 
 // ---------- onde está o dinheiro ----------
 
-function Destinos({ model, mes, cor }: { model: Model; mes: string; cor: (d: string) => string }) {
+function Destinos({ model, mes, finance, cor }: { model: Model; mes: string; finance: Finance; cor: (d: string) => string }) {
   const { total, destinos } = investimentosResumo(model, mes)
+  const [atualizando, setAtualizando] = useState(false)
+  const rendeu = somar(model.rendimentos.filter((i) => i.mes_ref === mes))
+  const rendeuAno = somar(model.rendimentos.filter((i) => i.mes_ref <= mes && i.mes_ref.startsWith(mes.slice(0, 4))))
   // destinos com meta aparecem mesmo zerados (0% da meta)
   const lista = [
     ...destinos,
@@ -438,7 +461,9 @@ function Destinos({ model, mes, cor }: { model: Model; mes: string; cor: (d: str
   return (
     <Card>
       <CardTitle extra={<Money value={total} className="text-lg" />}>Onde está</CardTitle>
-      {lista.length === 0 ? (
+      {atualizando ? (
+        <AtualizarSaldos model={model} mes={mes} finance={finance} cor={cor} onFechar={() => setAtualizando(false)} />
+      ) : lista.length === 0 ? (
         <div className="rounded-2xl bg-soft px-4 py-8 text-center text-sm text-muted">Nenhum investimento até {mesCurto(mes)}.</div>
       ) : (
         <ul className="space-y-4">
@@ -488,10 +513,90 @@ function Destinos({ model, mes, cor }: { model: Model; mes: string; cor: (d: str
           })}
         </ul>
       )}
+      {!atualizando && (
+        <Button className="mt-4 w-full justify-center" onClick={() => setAtualizando(true)}>
+          <RefreshCw size={15} /> Atualizar saldos
+        </Button>
+      )}
+      {(rendeu !== 0 || rendeuAno !== 0) && (
+        <p className="mt-3 text-xs text-muted tabular-nums">
+          Rendimento em {mesCurto(mes)} <Sinal valor={rendeu} /> · no ano <Sinal valor={rendeuAno} />
+        </p>
+      )}
       <p className="mt-4 border-t border-line pt-3 text-xs text-muted">
-        Guardado até {mesCurto(mes)} (aportes menos resgates). Metas e destinos ficam em Configurações.
+        Guardado até {mesCurto(mes)} (aportes menos resgates, mais rendimentos). Metas e destinos ficam em Configurações.
       </p>
     </Card>
+  )
+}
+
+const centavos = (v: number) => Math.round(v * 100) / 100
+
+function Sinal({ valor }: { valor: number }) {
+  return (
+    <b className={cx('font-semibold', valor > 0 ? 'text-good' : valor < 0 ? 'text-bad' : 'text-ink')}>
+      {valor > 0 ? '+' : valor < 0 ? '−' : ''}
+      {fmt(Math.abs(valor))}
+    </b>
+  )
+}
+
+/** Informa o saldo que o banco mostra; a diferença para o guardado vira o rendimento do mês. */
+function AtualizarSaldos({ model, mes, finance, cor, onFechar }: { model: Model; mes: string; finance: Finance; cor: (d: string) => string; onFechar: () => void }) {
+  const guardado = new Map(investimentosResumo(model, mes).destinos.map((d) => [d.nome, d.valor]))
+  const nomes = [...new Set([...model.destinos, ...guardado.keys()])]
+  const [saldos, setSaldos] = useState<Record<string, string>>({})
+  // campo vazio = não mexer nesse destino
+  const ajustes = nomes.filter((d) => saldos[d]).map((destino) => ({ destino, diferenca: centavos(num(saldos[destino]) - (guardado.get(destino) ?? 0)) }))
+  const mudancas = ajustes.filter((a) => a.diferenca !== 0)
+
+  // um rendimento por destino no mês: atualizar de novo corrige a mesma linha
+  const salvar = async () => {
+    const alterar: { row: Row; patch: Record<string, Cell> }[] = []
+    const novos: Record<string, Cell>[] = []
+    const remover: Row[] = []
+    for (const { destino, diferenca } of mudancas) {
+      const atual = model.rendimentos.find((i) => i.mes_ref === mes && i.destino === destino)
+      const valor = centavos((atual?.valor ?? 0) + diferenca)
+      if (!atual) novos.push({ mes_ref: mes, data: hoje(), destino, valor, descricao: RENDIMENTO })
+      else if (valor) alterar.push({ row: atual.row, patch: { valor, data: hoje() } })
+      else remover.push(atual.row)
+    }
+    await finance.actions.salvarInvestimentosMes({ alterar, novos, remover })
+    onFechar()
+  }
+
+  return (
+    <div>
+      <p className="mb-3 text-xs text-muted">Digite quanto aparece no banco. Salve os aportes do mês antes, senão eles entram como rendimento.</p>
+      <ul className="space-y-3">
+        {nomes.map((d) => {
+          const ajuste = ajustes.find((a) => a.destino === d)
+          return (
+            <li key={d}>
+              <div className="flex items-center gap-2">
+                <span className="size-2.5 shrink-0 rounded-full" style={{ background: cor(d) }} aria-hidden />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{d}</span>
+                <MoneyInput className="w-36" ariaLabel={`Saldo de ${d}`} value={saldos[d] ?? ''} placeholder={fmt(guardado.get(d) ?? 0)} onChange={(v) => setSaldos({ ...saldos, [d]: v })} />
+              </div>
+              {ajuste && (
+                <p className="mt-1 text-right text-xs text-muted tabular-nums">
+                  rendimento <Sinal valor={ajuste.diferenca} />
+                </p>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <div className="mt-4 flex justify-end gap-2">
+        <Button variant="ghost" onClick={onFechar} disabled={finance.busy}>
+          Cancelar
+        </Button>
+        <Button variant="primary" onClick={() => void salvar()} disabled={!mudancas.length || finance.busy}>
+          Salvar
+        </Button>
+      </div>
+    </div>
   )
 }
 

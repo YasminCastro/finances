@@ -207,6 +207,9 @@ export type EntradaFixa = VersaoFixa
 
 export type MetaDestino = { valor: number; meses?: undefined } | { meses: number; valor?: undefined }
 
+/** Descrição que marca uma linha da aba de investimentos como retorno, não aporte. */
+export const RENDIMENTO = 'Rendimento'
+
 export interface Investimento {
   id: string
   mes_ref: string
@@ -344,7 +347,10 @@ export interface Model {
   fixos: Fixo[]
   entradas: Entrada[]
   entradasFixas: EntradaFixa[]
+  /** Só aportes e resgates: é o que sai do salário. */
   investimentos: Investimento[]
+  /** Retorno das aplicações: aumenta o guardado, mas não conta como dinheiro investido. */
+  rendimentos: Investimento[]
   receber: Receber[]
   rodizios: Rodizio[]
   trocas: Troca[]
@@ -430,6 +436,14 @@ export function buildModel(db: DB): Model {
     }))
     .sort((a, b) => ordemAlfabetica(a.nome, b.nome))
   const lancPorId = new Map(lancamentos.map((l) => [l.id, l]))
+  const investimentos = t.investimentos.map((r) => ({
+    id: str(r.id),
+    mes_ref: normMes(r.mes_ref),
+    destino: str(r.destino) || 'Outros',
+    valor: num(r.valor),
+    descricao: str(r.descricao),
+    row: r,
+  }))
   return {
     db,
     pendentes: (t.pendentes ?? [])
@@ -468,14 +482,8 @@ export function buildModel(db: DB): Model {
       row: r,
     })),
     entradasFixas: t.entradas_fixas.filter((r) => str(r.descricao)).map(versao),
-    investimentos: t.investimentos.map((r) => ({
-      id: str(r.id),
-      mes_ref: normMes(r.mes_ref),
-      destino: str(r.destino) || 'Outros',
-      valor: num(r.valor),
-      descricao: str(r.descricao),
-      row: r,
-    })),
+    investimentos: investimentos.filter((x) => x.descricao !== RENDIMENTO),
+    rendimentos: investimentos.filter((x) => x.descricao === RENDIMENTO),
     receber: t.a_receber.map((r) => {
       const data = normData(r.data)
       const origem = lancPorId.get(str(r.origem))

@@ -259,7 +259,7 @@ function usos(model: Model) {
   return {
     formas: conta([...model.lancamentos.map((l) => l.forma_pagamento), ...model.fixos.map((f) => f.forma_pagamento)]),
     categorias: conta([...model.lancamentos.map((l) => l.categoria), ...model.fixos.map((f) => f.categoria)]),
-    destinos: conta(model.investimentos.map((i) => i.destino)),
+    destinos: conta([...model.investimentos, ...model.rendimentos].map((i) => i.destino)),
   }
 }
 
