@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowDownLeft, ChevronDown, ChevronRight, HandCoins, Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { cobrancasPorLancamento, deOutrasPessoas, ehSobraAnterior, fmt, formaDe, hoje, mesAtual, mesCurto, reembolsoDoMes, resumoMes } from '../lib/finance'
+import { cobrancasPorLancamento, ehSobraAnterior, fmt, formaDe, hoje, mesAtual, mesCurto, resumoMes } from '../lib/finance'
 import { corCategoria, vigente } from '../lib/model'
 import type { Entrada, Lancamento, Model, Receber, TipoLimite } from '../lib/model'
 import type { Finance } from '../lib/store'
@@ -22,19 +22,6 @@ const diaFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric
 
 /** Opção do filtro de estabelecimento para os lançamentos sem estabelecimento. */
 const SEM_ESTAB = '__sem__'
-
-/** De quem é o lançamento: só seu, só de outras pessoas, ou dividido. */
-type Dono = 'meu' | 'outros' | 'dividido'
-function donoDe(l: Lancamento, deles: number): Dono {
-  if (deles < 0.005) return 'meu'
-  return deles >= l.valor - 0.005 ? 'outros' : 'dividido'
-}
-const DONOS: { value: Dono | ''; label: string }[] = [
-  { value: '', label: 'Meus e de outros' },
-  { value: 'meu', label: 'Só meus' },
-  { value: 'dividido', label: 'Divididos' },
-  { value: 'outros', label: 'Só de outras pessoas' },
-]
 
 /** Filtro em forma de chip: mostra o nome do filtro até ser usado; ativo, mostra o valor escolhido em destaque. */
 function FiltroChip({
@@ -93,11 +80,9 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
   const [forma, setForma] = useState('')
   const [categoria, setCategoria] = useState('')
   const [estabelecimento, setEstabelecimento] = useState('')
-  const [dono, setDono] = useState<Dono | ''>('')
   const [editando, setEditando] = useState<Lancamento | null>(null)
   const [editandoEntrada, setEditandoEntrada] = useState<Entrada | null>(null)
   const r = resumoMes(model, mes)
-  const deOutros = useMemo(() => deOutrasPessoas(model), [model])
 
   // filtros que não são o tipo (o resumo por tipo respeita busca, forma, categoria, estabelecimento e de quem é)
   const base = useMemo(() => {
@@ -106,29 +91,24 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
       .filter((l) => !forma || l.forma_pagamento === forma)
       .filter((l) => !categoria || l.categoria === categoria)
       .filter((l) => !estabelecimento || (estabelecimento === SEM_ESTAB ? !l.estabelecimento.trim() : l.estabelecimento.trim() === estabelecimento))
-      .filter((l) => !dono || donoDe(l, deOutros(l)) === dono)
       .filter((l) => !qq || `${l.descricao} ${l.estabelecimento} ${l.categoria} ${l.forma_pagamento}`.toLowerCase().includes(qq))
-  }, [r.itens, forma, categoria, estabelecimento, dono, deOutros, q])
+  }, [r.itens, forma, categoria, estabelecimento, q])
   const lista = tipo ? base.filter((l) => l.tipo === tipo) : base
   const total = lista.reduce((a, l) => a + l.valor, 0)
 
-  // nos cards, o número grande é a sua parte; o que outras pessoas te devolvem aparece embaixo
+  // tudo aqui já é a sua parte (o que outras pessoas te devolvem fica só em "A receber")
   const porTipo = TIPOS.map((t) => {
     const ls = t.id ? base.filter((l) => l.tipo === t.id) : base
-    const total = ls.reduce((a, l) => a + l.valor, 0)
-    const outros = ls.reduce((a, l) => a + deOutros(l), 0)
-    return { ...t, total, outros, seu: total - outros, qtd: ls.length }
+    return { ...t, seu: ls.reduce((a, l) => a + l.valor, 0), qtd: ls.length }
   })
 
   // regra: cada tipo do mês (todos os itens, sem filtros) até X% do salário fixo.
-  // Conta só a sua parte: o que outras pessoas vão te devolver (a receber ligado ao lançamento ou rodízio) sai da conta.
   const salario = model.entradasFixas.filter((f) => vigente(f, mes)).reduce((a, f) => a + f.valor, 0)
-  const reembolso = reembolsoDoMes(model, mes)
   const cobrancas = useMemo(() => cobrancasPorLancamento(model), [model])
   const totalTipo: Partial<Record<TipoLimite, number>> = {
-    fixo: r.fixos - reembolso.fixo,
-    gasto: r.gastos - reembolso.gasto,
-    parcela: r.parcelas - reembolso.parcela,
+    fixo: r.fixos,
+    gasto: r.gastos,
+    parcela: r.parcelas,
   }
   const alerta = (id: string) => {
     if (!(id in totalTipo) || salario <= 0) return null
@@ -165,13 +145,12 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
   const categorias = [...new Set(r.itens.map((l) => l.categoria).filter(Boolean))].sort(ordemAlfabetica)
   const estabelecimentos = [...new Set(r.itens.map((l) => l.estabelecimento.trim()).filter(Boolean))].sort(ordemAlfabetica)
   const temSemEstab = r.itens.some((l) => !l.estabelecimento.trim())
-  const filtrando = !!(q || forma || categoria || estabelecimento || dono)
+  const filtrando = !!(q || forma || categoria || estabelecimento)
   const limpar = () => {
     setQ('')
     setForma('')
     setCategoria('')
     setEstabelecimento('')
-    setDono('')
   }
 
   return (
@@ -213,11 +192,6 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
                 <span className="rounded-full bg-soft px-2 py-0.5 text-xs text-muted tabular-nums">{t.qtd}</span>
               </div>
               <Money value={t.seu} className={cx('text-[19px] sm:text-2xl', acima && 'text-bad')} />
-              {t.outros > 0.004 && (
-                <div className="mt-0.5 text-xs text-muted tabular-nums" title={`Total com a parte dos outros: R$ ${fmt(t.total)}`}>
-                  + R$ {fmt(t.outros)} de outras pessoas
-                </div>
-              )}
               {al && (
                 <div className="mt-2.5">
                   <div className="relative h-1.5 overflow-hidden rounded-full bg-soft">
@@ -301,7 +275,6 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
                   ...(temSemEstab ? [{ value: SEM_ESTAB, label: 'Sem estabelecimento' }] : []),
                 ]}
               />
-              <FiltroChip rotulo="De quem" value={dono} onChange={(v) => setDono(v as Dono | '')} opcoes={DONOS} semBusca />
               {filtrando && (
                 <button
                   type="button"
@@ -346,7 +319,7 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
                     <li key={l.id} className="relative">
                       {/* divisor começa depois do ícone */}
                       {idx > 0 && <span className="absolute top-0 right-0 left-16 h-px bg-line/70 sm:left-[4.375rem]" aria-hidden />}
-                      <Item l={l} model={model} cobrancas={cobrancas.get(l.id)} deles={deOutros(l)} onEdit={() => setEditando(l)} />
+                      <Item l={l} model={model} cobrancas={cobrancas.get(l.id)} onEdit={() => setEditando(l)} />
                     </li>
                   ))}
                 </ul>
@@ -387,13 +360,13 @@ const TOM = {
   muted: 'bg-soft text-muted border-transparent',
 }
 
-function Item({ l, model, cobrancas, deles, onEdit }: { l: Lancamento; model: Model; cobrancas?: Receber[]; deles: number; onEdit: () => void }) {
+function Item({ l, model, cobrancas, onEdit }: { l: Lancamento; model: Model; cobrancas?: Receber[]; onEdit: () => void }) {
   const cor = corCategoria(model, l.categoria)
   const corForma = formaDe(model, l.forma_pagamento)?.cor
   const tag = etiqueta(l)
   const estimado = l.projetado || l.estimada
   const futuro = fixoFuturo(l)
-  const suaParte = Math.max(0, l.valor - deles)
+  const dividido = l.valor_cheio !== undefined
 
   return (
     <button
@@ -441,11 +414,11 @@ function Item({ l, model, cobrancas, deles, onEdit }: { l: Lancamento; model: Mo
       <span className="flex shrink-0 flex-col items-end gap-1">
         <span
           className={cx('text-sm font-semibold whitespace-nowrap tabular-nums', estimado ? 'text-muted' : 'text-ink')}
-          title={deles > 0 ? `Sua parte. No ${l.forma_pagamento || 'pagamento'} cai o valor cheio: R$ ${fmt(l.valor)}` : undefined}
+          title={dividido ? `Sua parte. No ${l.forma_pagamento || 'pagamento'} cai o valor cheio: R$ ${fmt(l.valor_cheio!)}` : undefined}
         >
-          R$ {fmt(deles > 0 ? suaParte : l.valor)}
+          R$ {fmt(l.valor)}
         </span>
-        {deles > 0 && <span className="text-xs leading-4 whitespace-nowrap text-muted tabular-nums">de R$ {fmt(l.valor)}</span>}
+        {dividido && <span className="text-xs leading-4 whitespace-nowrap text-muted tabular-nums">de R$ {fmt(l.valor_cheio!)}</span>}
         {tag && (
           <span
             className={cx(

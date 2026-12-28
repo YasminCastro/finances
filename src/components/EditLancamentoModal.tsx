@@ -38,7 +38,7 @@ export function EditLancamentoModal({
 }) {
   const [f, setF] = useState({
     descricao: l.descricao,
-    valor: fmt(l.valor),
+    valor: fmt(l.valor_cheio ?? l.valor),
     data: l.data,
     mes_ref: l.mes_ref,
     categoria: l.categoria,

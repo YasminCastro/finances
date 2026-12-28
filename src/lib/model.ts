@@ -66,6 +66,8 @@ export interface Lancamento {
   fixo?: Fixo
   /** parcela futura deduzida de parcelas_restantes (a linha ainda não existe na planilha) */
   estimada?: boolean
+  /** só quando `valor` é a sua parte (outras pessoas te devolvem o resto): o valor cheio que cai no cartão/conta */
+  valor_cheio?: number
 }
 
 /** Identifica a compra parcelada (o id do parcelamento ou, sem ele, descrição + forma). */

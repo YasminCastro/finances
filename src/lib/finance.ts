@@ -197,8 +197,29 @@ export function sobrasTrazidas(model: Model, mes: string) {
   return model.entradas.filter((e) => e.mes_ref === mes && ehSobraAnterior(e))
 }
 
+/**
+ * Só o que é seu: tira de cada lançamento o que outras pessoas te devolvem (`valor_cheio` guarda o valor
+ * que cai no cartão/conta) e some com o que é todo de outra pessoa. Faturas e contas a pagar usam o
+ * valor cheio (`itensDoMes`); as telas de gastos usam esta visão.
+ */
+export function minhaParte(model: Model, itens: Lancamento[]): Lancamento[] {
+  const deles = deOutrasPessoas(model)
+  const out: Lancamento[] = []
+  for (const l of itens) {
+    const d = deles(l)
+    if (d < 0.005) {
+      out.push(l)
+      continue
+    }
+    const seu = Math.round((l.valor - d) * 100) / 100
+    if (seu > 0.004) out.push({ ...l, valor: seu, valor_cheio: l.valor })
+  }
+  return out
+}
+
 export function resumoMes(model: Model, mes: string): ResumoMes {
-  const { itens, fixosProjetados } = itensDoMes(model, mes)
+  const { itens: cheios, fixosProjetados } = itensDoMes(model, mes)
+  const itens = minhaParte(model, cheios)
   const fixos = sum(itens.filter((l) => l.tipo === 'fixo'))
   const parcelas = sum(itens.filter((l) => l.tipo === 'parcela'))
   const gastos = sum(itens.filter((l) => l.tipo === 'gasto'))
@@ -453,7 +474,7 @@ const MIN_MESES_SUGESTAO = 3
  * nada é gravado como orçamento.
  */
 export function sugestoesOrcamento(model: Model, mes: string): Map<string, SugestaoOrcamento> {
-  const gastos = model.lancamentos.filter((l) => l.tipo === 'gasto' && !l.projetado && l.mes_ref < mes)
+  const gastos = minhaParte(model, model.lancamentos.filter((l) => l.tipo === 'gasto' && !l.projetado && l.mes_ref < mes))
   const meses = [...new Set(gastos.map((l) => l.mes_ref))].sort().slice(-MESES_SUGESTAO)
   const out = new Map<string, SugestaoOrcamento>()
   if (meses.length < MIN_MESES_SUGESTAO) return out
@@ -478,7 +499,7 @@ export function sugestoesOrcamento(model: Model, mes: string): Map<string, Suges
 
 /** Gastos do mês por categoria, em ordem alfabética. */
 export function categoriasDoMes(model: Model, mes: string): CategoriaResumo[] {
-  const { itens } = itensDoMes(model, mes)
+  const itens = minhaParte(model, itensDoMes(model, mes).itens)
   const sugestoes = sugestoesOrcamento(model, mes)
   const sug = (nome: string) => sugestoes.get(nome.toLowerCase())?.valor ?? null
   const mapa = new Map<string, CategoriaResumo>()
@@ -536,7 +557,7 @@ export function faixasSemanas(mes: string): FaixaSemana[] {
 export function lancamentosEntre(model: Model, inicio: string, fim: string): Lancamento[] {
   const mes = inicio.slice(0, 7)
   return [mes, addMeses(mes, 1)]
-    .flatMap((m) => itensDoMes(model, m).itens)
+    .flatMap((m) => minhaParte(model, itensDoMes(model, m).itens))
     .filter((l) => {
       const d = l.data.slice(0, 10)
       return d >= inicio && d <= fim
@@ -555,9 +576,10 @@ export function semanasDoMes(model: Model, mes: string, passa: (l: Lancamento) =
 // ---------- parcelas ----------
 
 export function parcelasPorMes(model: Model, mes: string, n = 12) {
+  const parcelas = minhaParte(model, model.lancamentos.filter((l) => l.tipo === 'parcela'))
   return Array.from({ length: n }, (_, k) => {
     const m = addMeses(mes, k)
-    return { mes: m, valor: sum(model.lancamentos.filter((l) => l.tipo === 'parcela' && l.mes_ref === m)) }
+    return { mes: m, valor: sum(parcelas.filter((l) => l.mes_ref === m)) }
   })
 }
 
@@ -638,17 +660,6 @@ export function mesCobranca(r: Receber): string {
 export function inicioAtraso(mes: string): string {
   const atual = hoje().slice(0, 7)
   return mes < atual ? mes : atual
-}
-
-/** Quanto dos seus gastos do mês outras pessoas vão te devolver, por tipo (para os limites contarem só a sua parte). */
-export function reembolsoDoMes(model: Model, mes: string): { fixo: number; gasto: number; parcela: number; total: number } {
-  const out = { fixo: 0, gasto: 0, parcela: 0, total: 0 }
-  for (const r of receberItens(model)) {
-    if (r.mes_ref !== mes || !r.tipo || r.valor <= 0) continue
-    out[r.tipo] += r.valor
-    out.total += r.valor
-  }
-  return out
 }
 
 /** Cobranças ligadas a cada lançamento (id do lançamento → itens). */
