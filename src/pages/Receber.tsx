@@ -780,6 +780,9 @@ function NovaCobranca({
   // abatimento: dia em que a pessoa pagou, e se vira também um gasto seu nos lançamentos
   const [data, setData] = useState(() => (mes === hoje().slice(0, 7) ? hoje() : `${mes}-01`))
   const [lancar, setLancar] = useState(false)
+  // mês da cobrança em que o desconto vale; vazio = acompanha o mês da data
+  const [mesAbate, setMesAbate] = useState('')
+  const mesDoDesconto = mesAbate || data.slice(0, 7)
   const [categoria, setCategoria] = useState(model.categorias[0]?.nome ?? '')
   // quanto a pessoa te deve hoje (para mostrar como fica depois do abatimento)
   const deve = somar(pendentes.filter((r) => r.pessoa.toLowerCase() === pessoa.trim().toLowerCase()))
@@ -806,6 +809,7 @@ function NovaCobranca({
         descricao: descricao.trim() || 'Abatimento',
         valor: v,
         data,
+        mesAbate: mesDoDesconto,
         lancar: lancar ? { categoria } : undefined,
       })
       if (ok) onClose()
@@ -847,12 +851,14 @@ function NovaCobranca({
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Pessoa">
-            <input autoFocus={!pessoaInicial} className={inputCls} list="nova-pessoas" value={pessoa} onChange={(e) => setPessoa(e.target.value)} placeholder="Nome" />
-            <datalist id="nova-pessoas">
-              {pessoasConhecidas(model).map((p) => (
-                <option key={p} value={p} />
-              ))}
-            </datalist>
+            <Dropdown
+              value={pessoa}
+              onChange={setPessoa}
+              opcoes={[...new Set([...pessoasConhecidas(model), pessoa].filter(Boolean))].map((p) => ({ value: p, label: p }))}
+              placeholder="Escolha ou digite um nome"
+              criar={(t) => `Adicionar "${t}"`}
+              vazio="Digite um nome para adicionar."
+            />
           </Field>
           <Field label={abate ? 'O que pagou (opcional)' : 'Descrição'}>
             <input
@@ -875,6 +881,16 @@ function NovaCobranca({
             </Field>
           )}
         </div>
+        {abate && (
+          <Field label="Descontar na cobrança de">
+            <MonthPicker value={mesDoDesconto} onChange={setMesAbate} />
+            {mesDoDesconto !== data.slice(0, 7) && (
+              <span className="mt-1 block text-xs text-muted">
+                Entra nos lançamentos de {mesCurto(data.slice(0, 7))}, mas abate do que {pessoa.trim() || 'a pessoa'} te deve em {mesCurto(mesDoDesconto)}.
+              </span>
+            )}
+          </Field>
+        )}
         {abate && (
           <div className={cx('rounded-2xl border p-3 transition', lancar ? 'border-primary/40 bg-primary-soft/40' : 'border-line')}>
             <label className="flex cursor-pointer items-start gap-2.5 text-sm">

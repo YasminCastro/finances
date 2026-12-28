@@ -465,9 +465,11 @@ export function useFinance() {
        * Abatimento: a pessoa pagou algo para você e isso desconta do que ela te deve.
        * Com `lancar`, vira também um gasto seu (pago por ela: não entra em fatura nem em contas a pagar).
        */
-      abater: (a: { pessoa: string; descricao: string; valor: number; data: string; lancar?: { categoria: string } }) =>
+      abater: (a: { pessoa: string; descricao: string; valor: number; data: string; mesAbate?: string; lancar?: { categoria: string } }) =>
         run(async (t, d) => {
           const mes = a.data.slice(0, 7)
+          // mês em que o desconto vale na cobrança (pode ser depois do mês em que ela pagou)
+          const mesDesconto = a.mesAbate || mes
           const lid = a.lancar ? newId('L') : ''
           if (a.lancar)
             await appendRows(t, d, 'lancamentos', [
@@ -483,7 +485,7 @@ export function useFinance() {
               },
             ])
           await appendRows(t, d, 'a_receber', [
-            { id: newId('R'), pessoa: a.pessoa, descricao: a.descricao, mes_ref: mes, data: a.data, valor: -a.valor, recebido: 'não', origem: lid, tipo: '' },
+            { id: newId('R'), pessoa: a.pessoa, descricao: a.descricao, mes_ref: mesDesconto, data: a.data, valor: -a.valor, recebido: 'não', origem: lid, tipo: '' },
           ])
         }),
 
