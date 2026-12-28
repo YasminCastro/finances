@@ -68,6 +68,8 @@ export interface Lancamento {
   estimada?: boolean
   /** só quando `valor` é a sua parte (outras pessoas te devolvem o resto): o valor cheio que cai no cartão/conta */
   valor_cheio?: number
+  /** lançamento todo de outra pessoa: aparece na lista só como lembrete e não entra em nenhuma soma */
+  de_outros?: boolean
 }
 
 /** Identifica a compra parcelada (o id do parcelamento ou, sem ele, descrição + forma). */

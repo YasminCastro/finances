@@ -58,7 +58,10 @@ const sum = (xs: { valor: number }[]) => xs.reduce((a, x) => a + x.valor, 0)
 // ---------- resumo do mês ----------
 
 export interface ResumoMes {
+  /** só a sua parte (é o que entra nas somas) */
   itens: Lancamento[]
+  /** lançamentos todos de outras pessoas: só para mostrar na lista, nunca somar */
+  itensDeOutros: Lancamento[]
   fixosProjetados: boolean
   entradasItens: Entrada[]
   entradasProjetadas: boolean
@@ -217,9 +220,16 @@ export function minhaParte(model: Model, itens: Lancamento[]): Lancamento[] {
   return out
 }
 
+/** O que é todo de outra pessoa, marcado com `de_outros` (para listar sem somar). */
+export function todoDeOutros(model: Model, itens: Lancamento[]): Lancamento[] {
+  const deles = deOutrasPessoas(model)
+  return itens.filter((l) => l.valor > 0 && l.valor - deles(l) <= 0.004).map((l) => ({ ...l, de_outros: true }))
+}
+
 export function resumoMes(model: Model, mes: string): ResumoMes {
   const { itens: cheios, fixosProjetados } = itensDoMes(model, mes)
   const itens = minhaParte(model, cheios)
+  const itensDeOutros = todoDeOutros(model, cheios)
   const fixos = sum(itens.filter((l) => l.tipo === 'fixo'))
   const parcelas = sum(itens.filter((l) => l.tipo === 'parcela'))
   const gastos = sum(itens.filter((l) => l.tipo === 'gasto'))
@@ -231,6 +241,7 @@ export function resumoMes(model: Model, mes: string): ResumoMes {
   const investido = sum(model.investimentos.filter((i) => i.mes_ref === mes))
   return {
     itens,
+    itensDeOutros,
     fixosProjetados,
     entradasItens: ent.itens,
     entradasProjetadas: ent.projetadas,
@@ -690,6 +701,26 @@ export function deOutrasPessoas(model: Model): (l: Lancamento) => number {
     const serie = l.tipo === 'fixo' ? l.fixo_id || l.fixo?.serie : ''
     const v = (porLanc.get(l.id) ?? 0) + (serie ? (porSerie.get(`${serie}|${l.mes_ref}`) ?? 0) : 0)
     return Math.min(Math.max(0, l.valor), v)
+  }
+}
+
+/** Quem divide cada lançamento com você e quanto cada um te deve (cobranças ligadas a ele e a vez de quem paga no rodízio). */
+export function pessoasDoLancamento(model: Model): (l: Lancamento) => { pessoa: string; valor: number; recebido: boolean }[] {
+  type Linha = { pessoa: string; valor: number; recebido: boolean }
+  const porLanc = new Map<string, Linha[]>()
+  const porSerie = new Map<string, Linha[]>()
+  const rodizios = new Map(model.rodizios.map((r) => [`rodizio:${r.id}`, r]))
+  const add = (m: Map<string, Linha[]>, k: string, r: Receber) => m.set(k, [...(m.get(k) ?? []), { pessoa: r.pessoa, valor: r.valor, recebido: r.recebido }])
+  for (const r of receberItens(model)) {
+    if (!r.origem || r.valor <= 0) continue
+    const rod = rodizios.get(r.origem)
+    if (rod) {
+      if (rod.fixo_id) add(porSerie, `${rod.fixo_id}|${r.mes_ref}`, r)
+    } else add(porLanc, r.origem, r)
+  }
+  return (l) => {
+    const serie = l.tipo === 'fixo' ? l.fixo_id || l.fixo?.serie : ''
+    return [...(porLanc.get(l.id) ?? []), ...(serie ? (porSerie.get(`${serie}|${l.mes_ref}`) ?? []) : [])]
   }
 }
 

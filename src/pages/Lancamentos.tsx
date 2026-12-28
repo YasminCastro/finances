@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowDownLeft, ChevronDown, ChevronRight, HandCoins, Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { cobrancasPorLancamento, ehSobraAnterior, fmt, formaDe, hoje, mesAtual, mesCurto, resumoMes } from '../lib/finance'
+import { cobrancasPorLancamento, ehSobraAnterior, pessoasDoLancamento, fmt, formaDe, hoje, mesAtual, mesCurto, resumoMes } from '../lib/finance'
 import { corCategoria, vigente } from '../lib/model'
 import type { Entrada, Lancamento, Model, Receber, TipoLimite } from '../lib/model'
 import type { Finance } from '../lib/store'
@@ -22,6 +22,8 @@ const diaFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric
 
 /** Opção do filtro de estabelecimento para os lançamentos sem estabelecimento. */
 const SEM_ESTAB = '__sem__'
+/** Opção "De quem" que tira o que é todo de outra pessoa. */
+const MEUS = '__meus__'
 
 /** Filtro em forma de chip: mostra o nome do filtro até ser usado; ativo, mostra o valor escolhido em destaque. */
 function FiltroChip({
@@ -80,26 +82,39 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
   const [forma, setForma] = useState('')
   const [categoria, setCategoria] = useState('')
   const [estabelecimento, setEstabelecimento] = useState('')
+  const [dono, setDono] = useState('')
   const [editando, setEditando] = useState<Lancamento | null>(null)
   const [editandoEntrada, setEditandoEntrada] = useState<Entrada | null>(null)
   const r = resumoMes(model, mes)
+  const pessoasDe = useMemo(() => pessoasDoLancamento(model), [model])
 
-  // filtros que não são o tipo (o resumo por tipo respeita busca, forma, categoria, estabelecimento e de quem é)
+  // o que é todo de outra pessoa aparece na lista (mais apagado) só como lembrete: nunca entra nas somas
+  const todos = useMemo(() => [...r.itens, ...r.itensDeOutros], [r.itens, r.itensDeOutros])
+  // filtros que não são o tipo (o resumo por tipo respeita busca, forma, categoria e estabelecimento)
   const base = useMemo(() => {
     const qq = q.trim().toLowerCase()
-    return r.itens
+    return todos
       .filter((l) => !forma || l.forma_pagamento === forma)
       .filter((l) => !categoria || l.categoria === categoria)
       .filter((l) => !estabelecimento || (estabelecimento === SEM_ESTAB ? !l.estabelecimento.trim() : l.estabelecimento.trim() === estabelecimento))
+      .filter((l) => !dono || (dono === MEUS ? !l.de_outros : pessoasDe(l).some((x) => x.pessoa === dono)))
       .filter((l) => !qq || `${l.descricao} ${l.estabelecimento} ${l.categoria} ${l.forma_pagamento}`.toLowerCase().includes(qq))
-  }, [r.itens, forma, categoria, estabelecimento, q])
+  }, [todos, forma, categoria, estabelecimento, dono, pessoasDe, q])
   const lista = tipo ? base.filter((l) => l.tipo === tipo) : base
-  const total = lista.reduce((a, l) => a + l.valor, 0)
+  // filtrando por uma pessoa, os números são o que ela ainda te deve; senão, só a sua parte
+  const pessoaSel = dono && dono !== MEUS ? dono : ''
+  const deve = (l: Lancamento) => pessoasDe(l).filter((x) => x.pessoa === pessoaSel && !x.recebido).reduce((a, x) => a + x.valor, 0)
+  const pesa = (l: Lancamento) => (pessoaSel ? deve(l) : l.de_outros ? 0 : l.valor)
+  const soma = (ls: Lancamento[]) => ls.reduce((a, l) => a + pesa(l), 0)
+  const total = soma(lista)
 
   // tudo aqui já é a sua parte (o que outras pessoas te devolvem fica só em "A receber")
   const porTipo = TIPOS.map((t) => {
-    const ls = t.id ? base.filter((l) => l.tipo === t.id) : base
-    return { ...t, seu: ls.reduce((a, l) => a + l.valor, 0), qtd: ls.length }
+    const todosDoTipo = t.id ? base.filter((l) => l.tipo === t.id) : base
+    const ls = todosDoTipo.filter((l) => pessoaSel || !l.de_outros)
+    // dos outros: o que é todo deles + a parte deles nos itens divididos
+    const outros = todosDoTipo.reduce((a, l) => a + (l.de_outros ? l.valor : l.valor_cheio !== undefined ? l.valor_cheio - l.valor : 0), 0)
+    return { ...t, seu: soma(ls), qtd: ls.length, outros }
   })
 
   // regra: cada tipo do mês (todos os itens, sem filtros) até X% do salário fixo.
@@ -111,7 +126,7 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
     parcela: r.parcelas,
   }
   const alerta = (id: string) => {
-    if (!(id in totalTipo) || salario <= 0) return null
+    if (pessoaSel || !(id in totalTipo) || salario <= 0) return null
     const k = id as TipoLimite
     const limite = model.limites[k]
     const total = totalTipo[k] ?? 0
@@ -122,7 +137,6 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
 
   // agrupa por dia (mais recente primeiro); sem data vem depois e as parcelas ficam numa seção própria no fim
   const dias = useMemo(() => {
-    const soma = (ls: Lancamento[]) => ls.reduce((a, l) => a + l.valor, 0)
     const m = new Map<string, Lancamento[]>()
     for (const l of lista) if (l.tipo !== 'parcela') m.set(l.data || '', [...(m.get(l.data || '') ?? []), l])
     const grupos = [...m.entries()]
@@ -141,16 +155,18 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
     return grupos
   }, [lista])
 
-  const formas = [...new Set(r.itens.map((l) => l.forma_pagamento).filter(Boolean))].sort(ordemAlfabetica)
-  const categorias = [...new Set(r.itens.map((l) => l.categoria).filter(Boolean))].sort(ordemAlfabetica)
-  const estabelecimentos = [...new Set(r.itens.map((l) => l.estabelecimento.trim()).filter(Boolean))].sort(ordemAlfabetica)
-  const temSemEstab = r.itens.some((l) => !l.estabelecimento.trim())
-  const filtrando = !!(q || forma || categoria || estabelecimento)
+  const formas = [...new Set(todos.map((l) => l.forma_pagamento).filter(Boolean))].sort(ordemAlfabetica)
+  const categorias = [...new Set(todos.map((l) => l.categoria).filter(Boolean))].sort(ordemAlfabetica)
+  const estabelecimentos = [...new Set(todos.map((l) => l.estabelecimento.trim()).filter(Boolean))].sort(ordemAlfabetica)
+  const temSemEstab = todos.some((l) => !l.estabelecimento.trim())
+  const filtrando = !!(q || forma || categoria || estabelecimento || dono)
+  const pessoas = [...new Set(todos.flatMap((l) => pessoasDe(l).map((x) => x.pessoa)))].sort(ordemAlfabetica)
   const limpar = () => {
     setQ('')
     setForma('')
     setCategoria('')
     setEstabelecimento('')
+    setDono('')
   }
 
   return (
@@ -192,7 +208,9 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
                 <span className="rounded-full bg-soft px-2 py-0.5 text-xs text-muted tabular-nums">{t.qtd}</span>
               </div>
               <Money value={t.seu} className={cx('text-[19px] sm:text-2xl', acima && 'text-bad')} />
-              {al && (
+              {!pessoaSel && !t.id && t.outros > 0.004 && <div className="mt-0.5 text-xs text-muted tabular-nums">R$ {fmt(t.outros)} é dos outros</div>}
+              {pessoaSel && <div className="mt-0.5 text-xs text-muted">{pessoaSel} te deve</div>}
+              {al && !pessoaSel && (
                 <div className="mt-2.5">
                   <div className="relative h-1.5 overflow-hidden rounded-full bg-soft">
                     <div
@@ -221,6 +239,7 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
               </h2>
               <p className="mt-0.5 text-xs text-muted">
                 {lista.length} {lista.length === 1 ? 'lançamento' : 'lançamentos'}
+                {lista.some((l) => l.de_outros) }
                 {filtrando && ' · filtrado'}
               </p>
             </div>
@@ -274,6 +293,17 @@ export function Lancamentos({ model, mes, finance }: { model: Model; mes: string
                   ...estabelecimentos.map((e) => ({ value: e, label: e })),
                   ...(temSemEstab ? [{ value: SEM_ESTAB, label: 'Sem estabelecimento' }] : []),
                 ]}
+              />
+              <FiltroChip
+                rotulo="De quem"
+                value={dono}
+                onChange={setDono}
+                opcoes={[
+                  { value: '', label: 'De todos' },
+                  { value: MEUS, label: 'Só o que é meu' },
+                  ...pessoas.map((p) => ({ value: p, label: p })),
+                ]}
+                semBusca={pessoas.length < 6}
               />
               {filtrando && (
                 <button
@@ -366,6 +396,7 @@ function Item({ l, model, cobrancas, onEdit }: { l: Lancamento; model: Model; co
   const tag = etiqueta(l)
   const estimado = l.projetado || l.estimada
   const futuro = fixoFuturo(l)
+  const deOutro = !!l.de_outros
   const dividido = l.valor_cheio !== undefined
 
   return (
@@ -373,8 +404,8 @@ function Item({ l, model, cobrancas, onEdit }: { l: Lancamento; model: Model; co
       type="button"
       onClick={onEdit}
       disabled={l.projetado}
-      title={futuro ? `Ainda não cobrado: cai em ${l.data.split('-').reverse().slice(0, 2).join('/')}` : (tag?.titulo ?? 'Editar')}
-      className={cx(futuro && 'opacity-50', "group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors enabled:hover:bg-soft/70 focus-visible:bg-soft/70 focus-visible:outline-none sm:gap-3.5 sm:px-5")}
+      title={deOutro ? 'De outra pessoa: só anotado, não soma nos seus totais' : futuro ? `Ainda não cobrado: cai em ${l.data.split('-').reverse().slice(0, 2).join('/')}` : (tag?.titulo ?? 'Editar')}
+      className={cx((futuro || deOutro) && 'opacity-50', "group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors enabled:hover:bg-soft/70 focus-visible:bg-soft/70 focus-visible:outline-none sm:gap-3.5 sm:px-5")}
     >
       <span
         className="flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold"
@@ -418,6 +449,7 @@ function Item({ l, model, cobrancas, onEdit }: { l: Lancamento; model: Model; co
         >
           R$ {fmt(l.valor)}
         </span>
+        {deOutro && <span className="text-xs leading-4 whitespace-nowrap text-muted">de outra pessoa</span>}
         {dividido && <span className="text-xs leading-4 whitespace-nowrap text-muted tabular-nums">de R$ {fmt(l.valor_cheio!)}</span>}
         {tag && (
           <span
